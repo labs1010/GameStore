@@ -1,3 +1,9 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using AutoMapper;
 using Orders.Bll;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +34,61 @@ public class SqlIntegrationTests
             throw new InvalidOperationException("Dedicated test database and limited login required.");
         return cs.ConnectionString;
     }
+    [SqlFact]
+    public async Task HttpRequestsPersistAndRollbackInTheDedicatedDatabase()
+    {
+        var connection = TestConnection();
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ConnectionStrings:OrdersDb"] = connection })));
+        using var client = factory.CreateClient();
+        Assert.Equal(connection, factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("OrdersDb"));
+
+        var buyer = new { fullName = "O'Brien", email = $"{Guid.NewGuid():N}@example.test" };
+        using var created = await client.PostAsJsonAsync("/api/customers", buyer);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var customer = await client.GetFromJsonAsync<CustomerDto>(created.Headers.Location);
+        Assert.Equal(buyer.fullName, customer!.FullName);
+        using var duplicate = await client.PostAsJsonAsync("/api/customers", buyer);
+        await AssertProblemAsync(duplicate, HttpStatusCode.Conflict);
+
+        var first = new { gameId = 1L, quantity = 1 };
+        var unknown = new { gameId = long.MaxValue, quantity = 1 };
+        using var failed = await client.PostAsJsonAsync("/api/orders",
+            new { customerId = customer.Id, items = new[] { first, unknown } });
+        await AssertProblemAsync(failed, HttpStatusCode.NotFound);
+        await using var observer = new SqlConnection(connection);
+        Assert.Equal(0, await observer.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.Orders WHERE CustomerId=@Id", new { customer.Id }));
+
+        using var success = await client.PostAsJsonAsync("/api/orders",
+            new { customerId = customer.Id, items = new[] { first } });
+        Assert.Equal(HttpStatusCode.Created, success.StatusCode);
+        var order = await client.GetFromJsonAsync<JsonElement>(success.Headers.Location);
+        Assert.Equal(1, order.GetProperty("items").GetArrayLength());
+        var path = $"/api/orders/{order.GetProperty("id").GetInt64()}";
+        var version = new { rowVersion = order.GetProperty("rowVersion").GetString() };
+        using var submit = await client.PostAsJsonAsync(path + "/confirm", version);
+        Assert.Equal(HttpStatusCode.NoContent, submit.StatusCode);
+        using var stale = await client.PostAsJsonAsync(path + "/confirm", version);
+        await AssertProblemAsync(stale, HttpStatusCode.Conflict);
+        var submitted = await client.GetFromJsonAsync<JsonElement>(path);
+        using var repeated = await client.PostAsJsonAsync(path + "/confirm",
+            new { rowVersion = submitted.GetProperty("rowVersion").GetString() });
+        await AssertProblemAsync(repeated, HttpStatusCode.Conflict);
+        var history = await client.GetFromJsonAsync<JsonElement>(path + "/history");
+        Assert.Equal("Submitted", Assert.Single(history.EnumerateArray()).GetProperty("newStatus").GetString());
+    }
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode expected)
+    {
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal((int)expected, problem.GetProperty("status").GetInt32());
+        Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("traceId").GetString()));
+    }
+
     [SqlFact] public async Task ProcedureFailureRollsBackAlreadyInsertedRows()
     {
         var cs = TestConnection();

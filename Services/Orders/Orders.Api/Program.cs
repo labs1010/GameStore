@@ -8,9 +8,12 @@ using Serilog;
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration)
     .Enrich.FromLogContext().WriteTo.Console());
-var cs = builder.Configuration.GetConnectionString("OrdersDb")
-    ?? throw new InvalidOperationException("OrdersDb configuration is missing.");
-builder.Services.AddScoped<IUnitOfWork>(_ => new UnitOfWork(cs));
+builder.Services.AddScoped<IUnitOfWork>(services =>
+{
+    var connection = services.GetRequiredService<IConfiguration>().GetConnectionString("OrdersDb")
+        ?? throw new InvalidOperationException("OrdersDb configuration is missing.");
+    return new UnitOfWork(connection);
+});
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddAutoMapper(cfg =>
