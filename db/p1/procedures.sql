@@ -9,8 +9,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    DECLARE @OwnsTransaction bit = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     BEGIN TRY
-        BEGIN TRANSACTION;
+        IF @OwnsTransaction = 1 BEGIN TRANSACTION;
         IF NULLIF(TRIM(@Actor), N'') IS NULL
             THROW 51001, 'Actor is required.', 1;
         DECLARE @Email nvarchar(254);
@@ -19,10 +20,10 @@ BEGIN
         INSERT dbo.Orders(CustomerId,CreatedBy,UpdatedBy) VALUES (@CustomerId,@Actor,@Actor);
         SET @OrderId=CONVERT(bigint,SCOPE_IDENTITY());
         INSERT dbo.OrderDetails(OrderId,ContactEmail) VALUES (@OrderId,@Email);
-        COMMIT;
+        IF @OwnsTransaction = 1 COMMIT;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK;
+        IF @OwnsTransaction = 1 AND XACT_STATE() <> 0 ROLLBACK;
         THROW;
     END CATCH;
 END;
@@ -34,18 +35,19 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    DECLARE @OwnsTransaction bit = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     BEGIN TRY
-        BEGIN TRANSACTION;
+        IF @OwnsTransaction = 1 BEGIN TRANSACTION;
         IF NOT EXISTS (SELECT 1 FROM dbo.Orders WITH (HOLDLOCK) WHERE Id=@OrderId AND IsDeleted=0)
             THROW 51002, 'Active order not found.', 1;
         SELECT o.*, d.ContactEmail, d.Comment
         FROM dbo.Orders o JOIN dbo.OrderDetails d ON d.OrderId=o.Id WHERE o.Id=@OrderId;
-        SELECT GameId, GameName, UnitPrice, Quantity FROM dbo.OrderItems WHERE OrderId=@OrderId ORDER BY GameId;
-        SELECT OldStatus, NewStatus, ChangedAt, ChangedBy FROM dbo.OrderStatusHistory WHERE OrderId=@OrderId ORDER BY Id;
-        COMMIT;
+        SELECT OrderId, GameId, GameName, UnitPrice, Quantity FROM dbo.OrderItems WHERE OrderId=@OrderId ORDER BY GameId;
+        SELECT Id, OrderId, OldStatus, NewStatus, ChangedAt, ChangedBy FROM dbo.OrderStatusHistory WHERE OrderId=@OrderId ORDER BY Id;
+        IF @OwnsTransaction = 1 COMMIT;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK;
+        IF @OwnsTransaction = 1 AND XACT_STATE() <> 0 ROLLBACK;
         THROW;
     END CATCH;
 END;
@@ -61,8 +63,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    DECLARE @OwnsTransaction bit = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     BEGIN TRY
-        BEGIN TRANSACTION;
+        IF @OwnsTransaction = 1 BEGIN TRANSACTION;
         IF NULLIF(TRIM(@Actor), N'') IS NULL
             THROW 51001, 'Actor is required.', 1;
         DECLARE @CurrentStatus varchar(12), @Version binary(8);
@@ -81,10 +84,10 @@ BEGIN
         IF @@ROWCOUNT <> 1 THROW 51007, 'Order details missing.', 1;
         UPDATE dbo.Orders SET UpdatedAt=SYSUTCDATETIME(), UpdatedBy=@Actor
         WHERE Id=@OrderId;
-        COMMIT;
+        IF @OwnsTransaction = 1 COMMIT;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK;
+        IF @OwnsTransaction = 1 AND XACT_STATE() <> 0 ROLLBACK;
         THROW;
     END CATCH;
 END;
@@ -98,8 +101,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    DECLARE @OwnsTransaction bit = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     BEGIN TRY
-        BEGIN TRANSACTION;
+        IF @OwnsTransaction = 1 BEGIN TRANSACTION;
         IF NULLIF(TRIM(@Actor), N'') IS NULL
             THROW 51001, 'Actor is required.', 1;
         DECLARE @CurrentStatus varchar(12), @Version binary(8);
@@ -113,10 +117,10 @@ BEGIN
         IF @CurrentStatus <> 'Draft'
             THROW 51004, 'Only a draft can be edited.', 1;
         UPDATE dbo.Orders SET IsDeleted=1, UpdatedBy=@Actor, UpdatedAt=SYSUTCDATETIME() WHERE Id=@OrderId;
-        COMMIT;
+        IF @OwnsTransaction = 1 COMMIT;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK;
+        IF @OwnsTransaction = 1 AND XACT_STATE() <> 0 ROLLBACK;
         THROW;
     END CATCH;
 END;
@@ -132,8 +136,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    DECLARE @OwnsTransaction bit = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     BEGIN TRY
-        BEGIN TRANSACTION;
+        IF @OwnsTransaction = 1 BEGIN TRANSACTION;
         IF NULLIF(TRIM(@Actor), N'') IS NULL
             THROW 51001, 'Actor is required.', 1;
         DECLARE @CurrentStatus varchar(12), @Version binary(8);
@@ -154,10 +159,10 @@ BEGIN
         IF @@ROWCOUNT <> 1 THROW 51010, 'Unknown game.', 1;
         UPDATE dbo.Orders SET UpdatedAt=SYSUTCDATETIME(), UpdatedBy=@Actor
         WHERE Id=@OrderId;
-        COMMIT;
+        IF @OwnsTransaction = 1 COMMIT;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK;
+        IF @OwnsTransaction = 1 AND XACT_STATE() <> 0 ROLLBACK;
         THROW;
     END CATCH;
 END;
@@ -172,8 +177,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    DECLARE @OwnsTransaction bit = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     BEGIN TRY
-        BEGIN TRANSACTION;
+        IF @OwnsTransaction = 1 BEGIN TRANSACTION;
         IF NULLIF(TRIM(@Actor), N'') IS NULL
             THROW 51001, 'Actor is required.', 1;
         DECLARE @CurrentStatus varchar(12), @Version binary(8);
@@ -194,10 +200,10 @@ BEGIN
         UPDATE dbo.Orders SET Status=@NewStatus, UpdatedBy=@Actor, UpdatedAt=SYSUTCDATETIME() WHERE Id=@OrderId;
         INSERT dbo.OrderStatusHistory(OrderId,OldStatus,NewStatus,ChangedBy)
         VALUES (@OrderId,@CurrentStatus,@NewStatus,@Actor);
-        COMMIT;
+        IF @OwnsTransaction = 1 COMMIT;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK;
+        IF @OwnsTransaction = 1 AND XACT_STATE() <> 0 ROLLBACK;
         THROW;
     END CATCH;
 END;

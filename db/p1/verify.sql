@@ -76,6 +76,7 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF ERROR_NUMBER() NOT IN (547) THROW;
+    IF XACT_STATE() <> 0 ROLLBACK; -- caller owns the external transaction
 END CATCH;
 IF @@TRANCOUNT<>0 OR NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE Id=@id AND Status='Submitted' AND RowVersion=@rv) OR (SELECT COUNT(*) FROM dbo.OrderStatusHistory WHERE OrderId=@id)<>1 THROW 51999, 'Atomic rollback failed', 1;
 EXEC dbo.usp_ChangeOrderStatus @id,@rv,'qa','Paid';
@@ -105,6 +106,7 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF ERROR_NUMBER() NOT IN (547) THROW;
+    IF XACT_STATE() <> 0 ROLLBACK; -- caller owns the external transaction
 END CATCH;
 BEGIN TRY
     INSERT dbo.OrderItems VALUES (@other,-1,N'QA',1,1);
@@ -112,6 +114,7 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF ERROR_NUMBER() NOT IN (547) THROW;
+    IF XACT_STATE() <> 0 ROLLBACK; -- caller owns the external transaction
 END CATCH;
 BEGIN TRY
     INSERT dbo.Customers(FullName,Email) VALUES ('QA',@email);
