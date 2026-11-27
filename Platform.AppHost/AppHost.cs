@@ -15,14 +15,15 @@ else
         .WithDataVolume("gamestore-lab02-sql");
     var database = sql.AddDatabase("OrdersDb", "GameStoreOrders");
     var root = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, ".."));
+    var endpoint = sql.GetEndpoint("tcp");
     var setup = builder.AddContainer("orders-init", "mcr.microsoft.com/mssql/server", tag)
         .WithBindMount(Path.Combine(root, "db"), "/project/db", isReadOnly: true)
         .WithBindMount(Path.Combine(root, "scripts"), "/project/scripts", isReadOnly: true)
         .WithEntrypoint("/bin/bash").WithArgs("/project/scripts/init-orders.sh")
+        .WithEnvironment("SQL_TARGET", ReferenceExpression.Create($"{endpoint.Property(EndpointProperty.Host)},{endpoint.Property(EndpointProperty.Port)}"))
         .WithEnvironment("SQLCMDPASSWORD", admin)
         .WithEnvironment("OrdersPassword", password)
-        .WaitFor(sql);
-    var endpoint = sql.GetEndpoint("tcp");
+        .WaitFor(database);
     var limited = ReferenceExpression.Create($"Server={endpoint.Property(EndpointProperty.Host)},{endpoint.Property(EndpointProperty.Port)};Database=GameStoreOrders;User ID=gs_orders;Password={password};Encrypt=True;TrustServerCertificate=True;Connect Timeout=15");
     api.WithEnvironment("ConnectionStrings__OrdersDb", limited).WaitForCompletion(setup);
 }

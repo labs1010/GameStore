@@ -1,3 +1,7 @@
+using AutoMapper;
+using Orders.Bll;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Orders.Dal;
@@ -69,6 +73,25 @@ public class SqlIntegrationTests
         Assert.Equal("gs_orders", await conn.ExecuteScalarAsync<string>("SELECT SUSER_SNAME()"));
         Assert.Equal(0, await conn.ExecuteScalarAsync<int>("SELECT HAS_PERMS_BY_NAME('dbo.Orders','OBJECT','UPDATE')"));
     }
+    [SqlFact] public async Task ServiceRollsBackAfterFirstValidGame()
+    {
+        string cs = TestConnection();
+        await using var work = new UnitOfWork(cs);
+        long customer = await work.Customers.AddAsync("O'Brien", $"{Guid.NewGuid():N}@example.test", Ct);
+        var registrations = new ServiceCollection();
+        registrations.AddLogging().AddAutoMapper(_ => { }, typeof(OrdersProfile));
+        using var services = registrations.BuildServiceProvider();
+        var service = new OrderService(work, services.GetRequiredService<IMapper>(), NullLogger<OrderService>.Instance);
+        var dto = new CreateOrderDto {
+            CustomerId = customer,
+            Items = [new() { GameId = 1, Quantity = 1 }, new() { GameId = long.MaxValue, Quantity = 1 }]
+        };
+        await Assert.ThrowsAsync<NotFoundException>(() => service.CreateAsync(dto, Ct));
+        await using var observer = new SqlConnection(cs);
+        Assert.Equal(0, await observer.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.Orders WHERE CustomerId=@customer", new { customer }));
+    }
+
     [SqlFact] public async Task UniqueEmailBecomesConflict()
     {
         await using var work = new UnitOfWork(TestConnection());

@@ -42,8 +42,8 @@ BEGIN
             THROW 51002, 'Active order not found.', 1;
         SELECT o.*, d.ContactEmail, d.Comment
         FROM dbo.Orders o JOIN dbo.OrderDetails d ON d.OrderId=o.Id WHERE o.Id=@OrderId;
-        SELECT OrderId, GameId, GameName, UnitPrice, Quantity FROM dbo.OrderItems WHERE OrderId=@OrderId ORDER BY GameId;
-        SELECT Id, OrderId, OldStatus, NewStatus, ChangedAt, ChangedBy FROM dbo.OrderStatusHistory WHERE OrderId=@OrderId ORDER BY Id;
+        SELECT GameId, GameName, UnitPrice, Quantity, OrderId FROM dbo.OrderItems WHERE OrderId=@OrderId ORDER BY GameId;
+        SELECT OldStatus, NewStatus, ChangedAt, ChangedBy, Id, OrderId FROM dbo.OrderStatusHistory WHERE OrderId=@OrderId ORDER BY Id;
         IF @OwnsTransaction = 1 COMMIT;
     END TRY
     BEGIN CATCH

@@ -13,6 +13,7 @@ try {
     }
     $env:GAMESTORE_TEST_SQL = "Server=localhost,1433;Database=GameStoreOrders_Lab02Test;User ID=gs_orders;Password=$($keys.ORDERS_PASSWORD);Encrypt=True;TrustServerCertificate=True"
     Invoke-Checked dotnet @('test','Platform.slnx','--filter','FullyQualifiedName~SqlIntegrationTests')
+    Invoke-SqlFile 'scripts/check-orders-rollback.sql'
 } finally {
     $OutputEncoding = $oldEncoding
     $env:GAMESTORE_TEST_SQL = $oldConnection

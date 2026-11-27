@@ -1,3 +1,71 @@
+# GameStore · Лабораторна робота №2
+
+**ASP.NET. Тришарова архітектура на базі ADO.NET та Dapper**
+
+Мета — виконати покупку цифрових ігор як одну транзакцію та показати результат через HTTP. У першій роботі створено бази й процедури. У другій клієнт отримує REST API для покупців, замовлень і локального довідника ігор. Нижче збережено оригінальний опис ЛР №1.
+
+## Запуск через Aspire на Windows
+
+Потрібні Docker Desktop (Linux containers), .NET SDK **9.0.308** або новіший патч 9.0.3xx, ASP.NET Core Runtime **8.0.x** та PowerShell 7 для HTTP-перевірки. AppHost працює на net9.0, проєкти Orders — на net8.0. Версії пакетів зафіксовано у csproj. Перед початком відкрийте PowerShell у каталозі GameStore.
+
+```powershell
+dotnet --info
+dotnet restore Platform.slnx
+dotnet build Platform.slnx --no-restore
+dotnet test Platform.slnx --no-build
+.\scripts\Prepare-Lab02.ps1
+dotnet run --project Platform.AppHost
+```
+
+Prepare створює або повторно використовує локальний .env та передає обидва паролі в локальні user-secrets AppHost. Якщо маєте власний Community LicenseKey для AutoMapper, перед запуском задайте змінну середовища `AutoMapper__LicenseKey`. Ключ у файлах відсутній. Конфігурація мапінгу використовує профіль OrdersProfile.
+
+Відкрийте посилання Dashboard із консолі. Одноразовий контейнер orders-init має успішно завершитись. Біля orders-api відкрийте HTTP endpoint, додайте **/swagger**. У другому терміналі виконайте:
+
+```powershell
+$api = Read-Host 'HTTP URL orders-api з Dashboard, без /swagger'
+pwsh -File .\scripts\Verify-Lab02.ps1 -BaseUrl $api.TrimEnd('/')
+```
+
+Aspire повторно використовує образ SQL Server 2022 CU18 з Compose. Ініціалізатор використовує sqlcmd з того самого образу без запуску другого процесу SQL Server. Для окремого сервера Aspire створює іменований том gamestore-lab02-sql та призначає порт динамічно. Для цього режиму попередньо зупиніть SQL Compose командою `docker compose stop sql`, якщо він працює.
+
+### Легкий режим для наявного тому ЛР №1
+
+За браку місця цей варіант використовує наявний SQL і не створює окремий том Aspire. Завершіть попередній AppHost через Ctrl+C. У тому самому PowerShell:
+
+```powershell
+.\scripts\Prepare-Lab02.ps1 -Existing
+dotnet run --project Platform.AppHost
+```
+
+Скрипт піднімає лише сервіс sql з Compose, застосовує схему, процедури, seed і дозволи Orders та задає ConnectionStrings__OrdersDb у поточному процесі PowerShell. AppHost передає його через WithReference. У цьому режимі Dashboard відображає зовнішнє підключення. Повний режим вище підходить для скриншота контейнера SQL. Запуск без AppHost після тієї самої підготовки: `dotnet run --project Services/Orders/Orders.Api`. Swagger буде на http://localhost:5082/swagger. Для реальної інтеграційної перевірки після підготовки Compose виконайте `.\scripts\Test-Sql.ps1`. Вона створює окрему навчальну БД GameStoreOrders_Lab02Test у тому самому контейнері. Повторні запуски залишають власні тестові замовлення в цій БД.
+
+## Будова і перевірка
+
+| Проєкт | Робота |
+|---|---|
+| Orders.Api | MVC-контролери, DI, Swagger, Serilog, ProblemDetails з traceId |
+| Orders.Bll | Вхідні й вихідні DTO, DataAnnotations, AutoMapper, перевірки стану та оркестрація транзакції |
+| Orders.Dal | ADO.NET для Customers, Dapper для Orders і проєкції GameSnapshots, зв'язаний репозиторій позицій та UnitOfWork |
+| Orders.Domain | Шість моделей, п'ять статусів, аудит і винятки |
+| Orders.Tests | xUnit, NSubstitute, WebApplicationFactory, SQL-тести під gs_orders |
+| Platform.AppHost | Запуск SQL Server, застосування скриптів і запуск API |
+
+**Приклад для Swagger.** POST /api/orders приймає ID активного покупця й позиції. Для початкового seed:
+
+```json
+{"customerId":1,"items":[{"gameId":1,"quantity":1},{"gameId":2,"quantity":2}]}
+```
+
+У відповіді 201 збережіть id і rowVersion. GET /api/orders/{id} повертає реквізити, позиції та історію. Для POST /api/orders/{id}/confirm передайте `{"rowVersion":"<Base64 із GET>"}`. Успішний перехід дає 204. Отримайте нову версію і повторіть підтвердження для демонстрації 409. Після кожного успішного запису потрібна свіжа версія.
+
+У [Orders.Api.http](Services/Orders/Orders.Api/Orders.Api.http) наведено послідовні запити для REST Client у VS Code. Замініть @base на адресу API. Скрипт Verify-Lab02 створює власного покупця з унікальною поштою. Його замовлення зберігається як історія демонстрації. GET /api/games читає локальний довідник. API приймає кількість, а ціну та назву копіює SQL із GameSnapshots.
+
+[Архітектура та діаграми](docs/lab02/architecture.md) · [Реалізація й дозволи](docs/lab02/implementation.md) · [14 критеріїв](docs/lab02/acceptance-checklist.md) · [Фактичні перевірки](docs/lab02/test-results.md) · [Захист](docs/lab02/defense.md) · [Скриншоти](docs/lab02/screenshots/README.md) · [Git і PR](docs/lab02/pull-request.md).
+
+**Висновок.** Створення замовлення об'єднує зміни кількох таблиць. Процедури захищають переходи статусів і перевіряють RowVersion під блокуванням. Коректність вихідних контрактів перевірено статично. Компіляція, HTTP та виконання транзакцій у SQL потребують локального запуску за командами вище.
+
+---
+
 # GameStore · Лабораторна робота №1
 
 **ASP.NET. Проєктування та розробка баз даних для мікросервісної архітектури**
