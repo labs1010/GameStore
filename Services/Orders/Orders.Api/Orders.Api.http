@@ -1,0 +1,180 @@
+@base = http://localhost:5082
+
+### customers
+# @name customers
+GET {{base}}/api/customers
+
+### newCustomer
+# @name newCustomer
+POST {{base}}/api/customers
+Content-Type: application/json
+
+{
+  "fullName": "O'Brien",
+  "email": "lab{{$randomInt}}{{$randomInt}}@example.test"
+}
+
+### customer
+# @name customer
+GET {{base}}/api/customers/{{newCustomer.response.body.$.id}}
+
+### editCustomer
+# @name editCustomer
+PUT {{base}}/api/customers/{{newCustomer.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "fullName": "O'Brien Jr.",
+  "email": "{{newCustomer.response.body.$.email}}",
+  "rowVersion": "{{customer.response.body.$.rowVersion}}"
+}
+
+### games
+# @name games
+GET {{base}}/api/games
+
+### newOrder
+# @name newOrder
+POST {{base}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": {{newCustomer.response.body.$.id}},
+  "items": [
+    {
+      "gameId": 1,
+      "quantity": 1
+    },
+    {
+      "gameId": 2,
+      "quantity": 2
+    }
+  ]
+}
+
+### order
+# @name order
+GET {{base}}/api/orders/{{newOrder.response.body.$.id}}
+
+### editOrder
+# @name editOrder
+PUT {{base}}/api/orders/{{newOrder.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "rowVersion": "{{order.response.body.$.rowVersion}}",
+  "contactEmail": "demo@example.test",
+  "comment": "Лабораторна №2"
+}
+
+### afterEdit
+# @name afterEdit
+GET {{base}}/api/orders/{{newOrder.response.body.$.id}}
+
+### addItem
+# @name addItem
+POST {{base}}/api/orders/{{newOrder.response.body.$.id}}/items
+Content-Type: application/json
+
+{
+  "rowVersion": "{{afterEdit.response.body.$.rowVersion}}",
+  "gameId": 3,
+  "quantity": 1
+}
+
+### stale
+# @name stale
+PUT {{base}}/api/orders/{{newOrder.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "rowVersion": "{{order.response.body.$.rowVersion}}",
+  "contactEmail": "demo@example.test"
+}
+
+### beforeConfirm
+# @name beforeConfirm
+GET {{base}}/api/orders/{{newOrder.response.body.$.id}}
+
+### confirm
+# @name confirm
+POST {{base}}/api/orders/{{newOrder.response.body.$.id}}/confirm
+Content-Type: application/json
+
+{
+  "rowVersion": "{{beforeConfirm.response.body.$.rowVersion}}"
+}
+
+### afterConfirm
+# @name afterConfirm
+GET {{base}}/api/orders/{{newOrder.response.body.$.id}}
+
+### history
+# @name history
+GET {{base}}/api/orders/{{newOrder.response.body.$.id}}/history
+
+### repeat
+# @name repeat
+POST {{base}}/api/orders/{{newOrder.response.body.$.id}}/confirm
+Content-Type: application/json
+
+{
+  "rowVersion": "{{afterConfirm.response.body.$.rowVersion}}"
+}
+
+### missing
+# @name missing
+GET {{base}}/api/orders/9223372036854775807
+
+### invalid
+# @name invalid
+POST {{base}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": 0,
+  "items": []
+}
+
+### rollback
+# @name rollback
+POST {{base}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": {{newCustomer.response.body.$.id}},
+  "items": [
+    {
+      "gameId": 1,
+      "quantity": 1
+    },
+    {
+      "gameId": 999999,
+      "quantity": 1
+    }
+  ]
+}
+
+### draft
+# @name draft
+POST {{base}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": {{newCustomer.response.body.$.id}},
+  "items": [
+    {
+      "gameId": 1,
+      "quantity": 1
+    }
+  ]
+}
+
+### deleteDraft
+# @name deleteDraft
+DELETE {{base}}/api/orders/{{draft.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "rowVersion": "{{draft.response.body.$.rowVersion}}"
+}

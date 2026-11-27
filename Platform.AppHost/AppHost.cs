@@ -21,7 +21,7 @@ else
         .WithEntrypoint("/bin/bash").WithArgs("/project/scripts/init-orders.sh")
         .WithEnvironment("SQLCMDPASSWORD", admin)
         .WithEnvironment("OrdersPassword", password)
-        .WaitFor(database);
+        .WaitFor(sql);
     var endpoint = sql.GetEndpoint("tcp");
     var limited = ReferenceExpression.Create($"Server={endpoint.Property(EndpointProperty.Host)},{endpoint.Property(EndpointProperty.Port)};Database=GameStoreOrders;User ID=gs_orders;Password={password};Encrypt=True;TrustServerCertificate=True;Connect Timeout=15");
     api.WithEnvironment("ConnectionStrings__OrdersDb", limited).WaitForCompletion(setup);

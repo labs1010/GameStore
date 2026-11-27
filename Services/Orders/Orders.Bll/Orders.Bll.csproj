@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <PackageReference Include="AutoMapper" Version="16.1.1" />
+    <PackageReference Include="AutoMapper" Version="15.1.4" />
     <ProjectReference Include="../Orders.Dal/Orders.Dal.csproj" />
     <ProjectReference Include="../Orders.Domain/Orders.Domain.csproj" />
   </ItemGroup>
