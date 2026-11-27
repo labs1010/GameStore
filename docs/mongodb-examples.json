@@ -1,0 +1,164 @@
+{
+  "discussions": [
+    {
+      "_id": {
+        "$oid": "000000000000000000000001"
+      },
+      "author": {
+        "alias": "Lynx"
+      },
+      "createdAt": {
+        "$date": "2026-01-02T12:00:00Z"
+      },
+      "gameId": {
+        "$numberLong": "1"
+      },
+      "gameName": "Ashen Vale",
+      "title": "Тактика першої битви"
+    },
+    {
+      "_id": {
+        "$oid": "000000000000000000000002"
+      },
+      "author": {
+        "alias": "Lynx"
+      },
+      "createdAt": {
+        "$date": "2026-01-03T12:00:00Z"
+      },
+      "gameId": {
+        "$numberLong": "2"
+      },
+      "gameName": "Copper Sky",
+      "title": "Улюблені маршрути"
+    }
+  ],
+  "reviews": [
+    {
+      "_id": {
+        "$oid": "000000000000000000000003"
+      },
+      "author": {
+        "alias": "Lynx"
+      },
+      "createdAt": {
+        "$date": "2026-01-04T12:00:00Z"
+      },
+      "gameId": {
+        "$numberLong": "1"
+      },
+      "gameName": "Ashen Vale",
+      "rating": {
+        "$numberInt": "5"
+      },
+      "text": "Цікава тактика.",
+      "comments": [
+        {
+          "author": {
+            "alias": "Nova"
+          },
+          "text": "Погоджуюся.",
+          "createdAt": {
+            "$date": "2026-01-05T12:00:00Z"
+          }
+        }
+      ],
+      "discussionId": {
+        "$oid": "000000000000000000000001"
+      },
+      "screenshots": [
+        "valley.png"
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "000000000000000000000004"
+      },
+      "author": {
+        "alias": "Nova"
+      },
+      "createdAt": {
+        "$date": "2026-01-05T12:00:00Z"
+      },
+      "gameId": {
+        "$numberLong": "1"
+      },
+      "gameName": "Ashen Vale",
+      "rating": {
+        "$numberInt": "3"
+      },
+      "text": "Коротка кампанія.",
+      "comments": []
+    },
+    {
+      "_id": {
+        "$oid": "000000000000000000000005"
+      },
+      "author": {
+        "alias": "Sova"
+      },
+      "createdAt": {
+        "$date": "2026-01-06T12:00:00Z"
+      },
+      "gameId": {
+        "$numberLong": "2"
+      },
+      "gameName": "Copper Sky",
+      "rating": {
+        "$numberInt": "4"
+      },
+      "text": "Гарні краєвиди.",
+      "comments": [],
+      "playtimeHours": {
+        "$numberInt": "12"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "_id": {
+        "$oid": "000000000000000000000007"
+      },
+      "author": {
+        "alias": "Sova"
+      },
+      "createdAt": {
+        "$date": "2026-01-08T12:00:00Z"
+      },
+      "discussionId": {
+        "$oid": "000000000000000000000001"
+      },
+      "text": "Спробуй щит."
+    },
+    {
+      "_id": {
+        "$oid": "000000000000000000000008"
+      },
+      "author": {
+        "alias": "Nova"
+      },
+      "createdAt": {
+        "$date": "2026-01-09T12:00:00Z"
+      },
+      "discussionId": {
+        "$oid": "000000000000000000000001"
+      },
+      "text": "Дякую!"
+    },
+    {
+      "_id": {
+        "$oid": "000000000000000000000009"
+      },
+      "author": {
+        "alias": "Lynx"
+      },
+      "createdAt": {
+        "$date": "2026-01-01T12:00:00Z"
+      },
+      "discussionId": {
+        "$oid": "000000000000000000000002"
+      },
+      "text": "Північний шлях."
+    }
+  ]
+}

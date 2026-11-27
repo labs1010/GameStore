@@ -1,0 +1,47 @@
+name: gamestore-lab01
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-CU18-ubuntu-22.04
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?}
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?}
+      OrdersPassword: ${ORDERS_PASSWORD:?}
+      CatalogPassword: ${CATALOG_PASSWORD:?}
+    working_dir: /project
+    ports: ["127.0.0.1:1433:1433"]
+    volumes:
+      - sql-data:/var/opt/mssql
+      - ./db:/project/db:ro
+      - ./scripts:/project/scripts:ro
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-C", "-Q", "SELECT 1", "-b"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+  mongo:
+    image: mongo:8.0.12
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?}
+      REVIEWS_PASSWORD: ${REVIEWS_PASSWORD:?}
+    working_dir: /project
+    ports: ["127.0.0.1:27017:27017"]
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+      - ./db:/project/db:ro
+      - ./docs:/project/docs:ro
+      - ./scripts:/project/scripts:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 8s
+      retries: 40
+      start_period: 15s
+volumes:
+  sql-data:
+  mongo-data:
+  mongo-config:
