@@ -33,5 +33,7 @@ try {
         $settings | ConvertTo-Json -Compress | dotnet user-secrets set --project Platform.AppHost | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Could not save AppHost secrets.' }
     }
-    Invoke-Checked dotnet @('run','--project','Platform.AppHost')
+    $oldMode=$env:Authentication__Mode
+    if (-not $oldMode) { $env:Authentication__Mode = 'Development' }
+    try { Invoke-Checked dotnet @('run','--project','Platform.AppHost') } finally { $env:Authentication__Mode=$oldMode }
 } finally { Pop-Location }

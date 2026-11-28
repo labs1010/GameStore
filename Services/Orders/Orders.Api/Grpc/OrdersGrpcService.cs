@@ -1,3 +1,4 @@
+using Platform.Security;
 using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
@@ -5,12 +6,13 @@ using GameStore.Grpc.Orders;
 using Orders.Bll;
 using Orders.Domain;
 namespace Orders.Api.Grpc;
-public sealed class OrdersGrpcService(IOrderService service) : OrdersService.OrdersServiceBase
+[RequirePermission("orders:read")]
+public sealed class OrdersGrpcService(IOrderService service, IConfiguration configuration) : OrdersService.OrdersServiceBase
 {
     public override async Task<OrderReply> GetOrder(GetOrderRequest request,ServerCallContext context)
     {
         if(request.Id<=0) throw new RpcException(new Status(StatusCode.InvalidArgument,"Id must be positive"));
-        try { return ToReply(await service.GetAsync(request.Id,context.CancellationToken)); }
+        try { var row=await service.GetAsync(request.Id,context.CancellationToken); if(!Security.Owns(context.GetHttpContext().User,configuration,row.CustomerId,true)) throw new RpcException(new Status(StatusCode.PermissionDenied,"Order access denied")); return ToReply(row); }
         catch(NotFoundException) { throw new RpcException(new Status(StatusCode.NotFound,"Order not found")); }
         catch(ValidationException) { throw new RpcException(new Status(StatusCode.InvalidArgument,"Invalid order request")); }
         catch(BusinessConflictException) { throw new RpcException(new Status(StatusCode.FailedPrecondition,"Order conflict")); }

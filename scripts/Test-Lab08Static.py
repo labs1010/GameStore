@@ -9,7 +9,7 @@ def check(name,ok):
 def read(f):return (root/f).read_text(encoding='utf-8-sig')
 def has(f,*terms):return all(x in read(f) for x in terms)
 projects=set(root.rglob('*.csproj')); solution={root/x.attrib['Path'] for x in ET.parse(root/'Platform.slnx').getroot().iter('Project')}
-check('All 23 projects in solution',projects==solution and len(projects)==23)
+check('All projects in solution, at least 23 Lab08 projects',projects==solution and len(projects)>=23)
 graph={p:{(p.parent/x.attrib['Include']).resolve() for x in ET.parse(p).getroot().iter('ProjectReference')} for p in projects}
 check('Project references resolve',all(x in projects for targets in graph.values() for x in targets))
 def cycle(p,seen):return p in seen or any(cycle(q,seen|{p}) for q in graph.get(p,()))

@@ -1,0 +1,3 @@
+name: gamestore-keycloak
+runtime: dotnet
+description: GameStore Lab09 Keycloak authorization services

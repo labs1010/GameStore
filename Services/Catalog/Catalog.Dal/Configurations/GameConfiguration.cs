@@ -8,6 +8,7 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
     {
         b.ToTable("Games", t => t.HasCheckConstraint("CK_Games_Price", "[Price] > 0"));
         AuditConfiguration.Configure(b);
+        b.Property(x=>x.IsPublished).HasDefaultValue(true).ValueGeneratedNever();
         b.Property(x => x.Name).IsRequired().HasMaxLength(150);
         b.Property(x => x.Sku).IsRequired().HasMaxLength(50);
         b.Property(x => x.Price).HasColumnType("decimal(12,2)");

@@ -1,3 +1,4 @@
+using Platform.Security;
 using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
@@ -5,6 +6,7 @@ using GameStore.Grpc.Catalog;
 using Catalog.Bll;
 using Catalog.Domain;
 namespace Catalog.Api.Grpc;
+[RequirePermission("products:read")]
 public sealed class CatalogGrpcService(IGameService service) : CatalogService.CatalogServiceBase
 {
     public override async Task<GameReply> GetGame(GetGameRequest request,ServerCallContext context)

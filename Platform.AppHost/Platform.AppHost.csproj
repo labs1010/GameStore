@@ -21,4 +21,7 @@
     <PackageReference Include="Aspire.Hosting.Redis" Version="9.5.2" />
   </ItemGroup>
   <ItemGroup><PackageReference Include="Aspire.Hosting.RabbitMQ" Version="9.5.2" /></ItemGroup>
-</Project>
+  <ItemGroup><ProjectReference Include="../Services/Auth/Auth.Api/Auth.Api.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Services/Payments/Payments.Api/Payments.Api.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Platform.IdentityServer/Platform.IdentityServer.csproj" /></ItemGroup>
+<ItemGroup><PackageReference Include="Aspire.Hosting.Keycloak" Version="9.5.2-preview.1.25522.3"/></ItemGroup></Project>

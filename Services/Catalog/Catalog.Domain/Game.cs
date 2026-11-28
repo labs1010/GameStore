@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 namespace Catalog.Domain;
 public sealed class Game : AuditedEntity
 {
+    public bool IsPublished { get; private set; } = true;
+    public void Publish() { EnsureActive(); IsPublished=true; Touch(); }
     public string Name { get; private set; } = "";
     public string Sku { get; private set; } = "";
     public decimal Price { get; private set; }
@@ -16,7 +18,7 @@ public sealed class Game : AuditedEntity
     public Game(string name, string sku, decimal price, long developerId, long publisherId)
     {
         if (string.IsNullOrEmpty(sku) || !Regex.IsMatch(sku, @"\A[A-Z0-9-]{1,50}\z")) throw new DomainException("Invalid SKU.");
-        Sku = sku; Rename(name); ChangePrice(price); ChangeReferences(developerId, publisherId);
+        IsPublished=false; Sku = sku; Rename(name); ChangePrice(price); ChangeReferences(developerId, publisherId);
     }
     public void Rename(string name) { EnsureActive(); Name = ValidName(name); Touch(); }
     public void ChangePrice(decimal price)

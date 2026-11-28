@@ -23,7 +23,7 @@ def project(name): return next(p for p in projects if p.stem == name)
 api = ['Orders.Api','Catalog.Api','Reviews.WebApi','Platform.ApiGateway','Platform.Aggregator']
 defaults=project('Platform.ServiceDefaults')
 check('04 All five API references + defaults independent', all(defaults in graph[project(a)] for a in api) and not graph[defaults])
-check('05 Aggregator HTTP only, AppHost references all five', graph[project('Platform.Aggregator')] == {defaults} and {project(a) for a in api} <= graph[project('Platform.AppHost')])
+check('05 Aggregator HTTP only, AppHost references all five', {defaults} <= graph[project('Platform.Aggregator')] and graph[project('Platform.Aggregator')] <= {defaults,project('Platform.Security')} and {project(a) for a in api} <= graph[project('Platform.AppHost')])
 for a in api:
     program=(project(a).parent/'Program.cs').read_text()
     check('06 '+a+' middleware/defaults/health', all(x in program for x in ['AddServiceDefaults()','UseMiddleware<CorrelationIdMiddleware>()','MapDefaultEndpoints()']))
@@ -34,7 +34,7 @@ init=read('Platform.DatabaseInit/Program.cs')
 check('09 DB initialization operations', all(x in init for x in ['schema.sql','procedures.sql','seed.sql','orders-access.sql','MigrateAsync','DbInitializer.SeedAsync','catalog-access.sql','IndexCreationService','gs_reviews_crud']))
 proxy=json.loads(read('Platform.ApiGateway/appsettings.json'))['ReverseProxy']
 routes=proxy['Routes']; clusters=proxy['Clusters']
-check('10 Logical cluster destinations', {d['Address'] for c in clusters.values() for d in c['Destinations'].values()} == {'http://orders-api/','http://catalog-api/','http://reviews-api/','http://aggregator/'})
+check('10 Logical cluster destinations', {d['Address'] for c in clusters.values() for d in c['Destinations'].values()} >= {'http://orders-api/','http://catalog-api/','http://reviews-api/','http://aggregator/'})
 check('11 All public routes / unique patterns', set(routes) >= {'orders','customers','games','genres','developers','publishers','reviews','discussions','messages','aggregator','orders-games'} and len({r['Match']['Path'] for r in routes.values()})==len(routes) and all(r['ClusterId'] in clusters for r in routes.values()))
 # Model segment catch-all and transform behavior for representative paths (not live YARP routing).
 def match(path,pattern):

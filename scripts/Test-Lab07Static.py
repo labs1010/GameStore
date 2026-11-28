@@ -36,9 +36,9 @@ check('06 OTLP Meter export configuration',has(defaults,'AddMeter("Polly", "Orde
 check('09 Redis PING and no startup hard dependency',has('Platform.ServiceDefaults/OptionalRedis.cs','PingAsync','AbortOnConnectFail = false','ConnectTimeout','BacklogPolicy.FailFast') and has(app,'Lab07:WaitForRedis'))
 check('10 named gRPC health clients',has(agg,'orders-health','catalog-health','reviews-health') and has('Platform.Aggregator/HealthChecks/GrpcHealthChecks.cs','Health.HealthClient','CheckAsync','AddSeconds(2)','context.Registration.FailureStatus'))
 check('11 filtered probes and sanitized JSON',has(defaults,'/health/live','/health/ready','/health/startup','/alive','ResultStatusCodes','totalDurationMs','Predicate','durationMs'))
-check('12 AppHost health and DB startup barriers',read(app).count('WithHttpHealthCheck("/health/ready"')==5 and read(app).count('WaitForCompletion(init)')==3)
+check('12 AppHost health and DB startup barriers',read(app).count('WithHttpHealthCheck("/health/ready"')>=5 and read(app).count('WaitForCompletion(init)')==3)
 check('Previous parallel aggregate + partial',has('Platform.Aggregator/Services/OrderAggregator.cs','Task.WhenAll','SemaphoreSlim(4)','OrdersUnavailableException','CancellationToken'))
-check('Prior routes retained',len(json.loads(read('Platform.ApiGateway/appsettings.json'))['ReverseProxy']['Routes'])==12)
+check('Prior routes retained',{'orders','customers','games','genres','developers','publishers','reviews','discussions','messages','aggregator','orders-games','products-alias'} <= set(json.loads(read('Platform.ApiGateway/appsettings.json'))['ReverseProxy']['Routes']))
 check('No env, bin, obj',not (root/'.env').exists() and not any(p.is_dir() for n in ['bin','obj'] for p in root.rglob(n)))
 if len(sys.argv)>1:
     with zipfile.ZipFile(sys.argv[1]) as z:

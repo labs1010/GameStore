@@ -1,0 +1,2 @@
+@model string
+<!DOCTYPE html><html><body><h1>GameStore — Sign in</h1><div asp-validation-summary="All"></div>@Html.ValidationSummary()<form method="post">@Html.AntiForgeryToken()<input type="hidden" name="returnUrl" value="@Model"/><label>Username <input name="username" required autocomplete="username"/></label><label>Password <input type="password" name="password" required autocomplete="current-password"/></label><button>Sign in</button></form></body></html>

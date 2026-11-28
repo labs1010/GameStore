@@ -1,3 +1,4 @@
+using Platform.Security;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Platform.ServiceDefaults;
@@ -11,6 +12,7 @@ using Orders.Dal;
 using Platform.EventBus;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddPlatformSecurity("orders-api");
 if (builder.Configuration.GetValue("Lab08:MessagingEnabled", !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("messaging"))))
 {
     builder.AddRabbitMQClient("messaging", configureConnectionFactory: factory => { factory.AutomaticRecoveryEnabled = true; factory.TopologyRecoveryEnabled = false; });
@@ -57,13 +59,21 @@ builder.Services.Configure<ApiBehaviorOptions>(opts => opts.InvalidModelStateRes
         Extensions = { ["traceId"] = ctx.HttpContext.TraceIdentifier }
     }) { ContentTypes = { "application/problem+json" } });
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(o=>{
+ var mode=Security.Mode(builder.Configuration);var scheme=new Microsoft.OpenApi.Models.OpenApiSecurityScheme{Type=Microsoft.OpenApi.Models.SecuritySchemeType.Http,Scheme="bearer",BearerFormat="JWT"};
+ if(mode is "IdentityServer" or "Keycloak"){
+  var authority=builder.Configuration["Authentication:Authority"]??(mode=="Keycloak"?"http://localhost:8080/realms/DevRealmDrivers":"https://localhost:5091");var prefix=authority+(mode=="Keycloak"?"/protocol/openid-connect":"/connect");
+  scheme=new(){Type=Microsoft.OpenApi.Models.SecuritySchemeType.OAuth2,Flows=new(){AuthorizationCode=new(){AuthorizationUrl=new Uri(prefix+(mode=="Keycloak"?"/auth":"/authorize")),TokenUrl=new Uri(prefix+"/token"),Scopes=mode=="Keycloak"?new Dictionary<string,string>{{"openid","OpenID"},{"profile","Profile"}}:Security.Permissions.Select(Security.Scope).Distinct().Concat(new[]{"openid","profile"}).ToDictionary(x=>x,x=>x)}}};
+ }
+ o.AddSecurityDefinition("oauth",scheme);o.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement{{new Microsoft.OpenApi.Models.OpenApiSecurityScheme{Reference=new(){Type=Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,Id="oauth"}},Array.Empty<string>()}});
+});
 var app = builder.Build();
+app.UsePlatformSecurity();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseSwagger();
-app.UseSwaggerUI();
+app.UseSwaggerUI(o=>{o.OAuthClientId("swagger");o.OAuthUsePkce();});
 app.MapGrpcService<Orders.Api.Grpc.OrdersGrpcService>(); app.MapControllers();
-app.MapGrpcHealthChecksService(); app.MapDefaultEndpoints(); app.MapCacheDiagnostics(); app.Run();
+app.MapGrpcHealthChecksService(); app.MapDefaultEndpoints(); if (Security.Legacy(app.Configuration)) app.MapCacheDiagnostics(); app.Run();
 
 public partial class Program { }

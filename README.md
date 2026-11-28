@@ -442,3 +442,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Test-Lab08Events.ps1 -KeepDem
 ```
 
 Старий режим: `Start-Lab08.ps1 -DisableMessaging`. Документація: [реалізація](docs/lab08/implementation.md), [13 критеріїв](docs/lab08/acceptance-checklist.md), [події](docs/lab08/event-contracts.md), [топологія](docs/lab08/messaging-topology.md), [захист](docs/lab08/defense.md), [перевірки](docs/lab08/test-results.md), [скриншоти](docs/lab08/screenshots/README.md). Runtime і університетська автоперевірка не виконані.
+
+
+## Lab09 — автентифікація та авторизація
+
+Три профілі: `Identity`, `IdentityServer`, `Keycloak` (типовий). Запуск: `./scripts/Start-Lab09.ps1 -Mode Keycloak`; окремо `./scripts/Initialize-Keycloak.ps1`. Для старих Lab01–08 `-Mode Development` тільки локально. Документація, Postman, матриця та обмеження: [docs/lab09/authentication-modes.md](docs/lab09/authentication-modes.md), [acceptance-checklist](docs/lab09/acceptance-checklist.md), [test-results](docs/lab09/test-results.md). Код не зібрано в середовищі створення архіву (немає SDK/Docker/Pulumi).

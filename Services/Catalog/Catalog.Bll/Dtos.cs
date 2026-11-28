@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 namespace Catalog.Bll;
-public sealed record GameDto(long Id, string Name, string Sku, decimal Price, long DeveloperId, long PublisherId, byte[] RowVersion);
+public sealed record GameDto(long Id, string Name, string Sku, decimal Price, long DeveloperId, long PublisherId, byte[] RowVersion) { public bool IsPublished { get; init; } = true; }
 public sealed record ReferenceDto(long Id, string Name);
 public sealed record GameDetailsDto(long Id, string Name, string Sku, decimal Price, long DeveloperId, long PublisherId, byte[] RowVersion, string DeveloperName, string PublisherName, string? Description, DateOnly? ReleaseDate, IReadOnlyList<ReferenceDto> Genres);
 public sealed record GenreWithGamesDto(long Id, string Name, IReadOnlyList<GameDto> Games);

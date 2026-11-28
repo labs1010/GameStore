@@ -1,0 +1,2 @@
+@model string
+<!DOCTYPE html><html><body><h1>Sign out</h1><form method="post">@Html.AntiForgeryToken()<input type="hidden" name="logoutId" value="@Model"/><button name="confirmed" value="true">Sign out</button></form></body></html>

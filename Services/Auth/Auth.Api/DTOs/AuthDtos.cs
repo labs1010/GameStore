@@ -1,0 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+namespace Auth.Api.DTOs;
+public sealed record RegisterDto([Required,StringLength(100)] string Username,[Required,EmailAddress] string Email,[Required,MinLength(8)] string Password);
+public sealed record LoginDto([Required] string Username,[Required] string Password);
+public sealed record EmailDto([Required,EmailAddress] string Email);
+public sealed record VerifyDto([Required,EmailAddress] string Email,[Required] string Token);
+public sealed record ResetDto([Required,EmailAddress] string Email,[Required] string Token,[Required,MinLength(8)] string Password);
+public sealed record ChangeDto([Required] string CurrentPassword,[Required,MinLength(8)] string NewPassword);
+public sealed record ProfileDto([Required,StringLength(100)] string Username);
+public sealed record RoleDto([Required] string Role);

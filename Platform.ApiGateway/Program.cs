@@ -1,3 +1,4 @@
+using Platform.Security;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Platform.ServiceDefaults;
@@ -5,8 +6,12 @@ using Yarp.ReverseProxy.Forwarder;
 using Yarp.ReverseProxy.Model;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddPlatformSecurity("gateway");
+builder.Services.AddHttpClient("gateway-readiness",c=>c.Timeout=TimeSpan.FromSeconds(2));
+builder.Services.AddHealthChecks().AddCheck<DownstreamReadiness>("downstream",tags:new[]{"ready"},timeout:TimeSpan.FromSeconds(12));
 builder.Services.AddReverseProxy().LoadFromConfig(builder.Configuration.GetSection("ReverseProxy")).AddServiceDiscoveryDestinationResolver();
 var app = builder.Build();
+app.UsePlatformSecurity();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.MapReverseProxy(proxy =>
 {

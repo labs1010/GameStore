@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
 using Aspire.Hosting.ApplicationModel;
 var builder = DistributedApplication.CreateBuilder(args);
@@ -54,7 +55,7 @@ else
 }
 var aggregator = builder.AddProject<Projects.Platform_Aggregator>("aggregator").WithHttpHealthCheck("/health/ready")
     .WithReference(redis).WithReference(orders).WithReference(catalog).WithReference(reviews).WaitFor(orders);
-builder.AddProject<Projects.Platform_ApiGateway>("gateway").WithEndpoint("http", e => e.Port = 5000).WithExternalHttpEndpoints()
+var gateway = builder.AddProject<Projects.Platform_ApiGateway>("gateway").WithEndpoint("http", e => e.Port = 5000).WithHttpsEndpoint(port:5001,name:"secure").WithExternalHttpEndpoints()
     .WithReference(orders).WithReference(catalog).WithReference(reviews).WithReference(aggregator).WaitFor(aggregator).WithHttpHealthCheck("/health/ready");
 foreach (var service in new[] { orders, catalog, reviews }) service.WithEnvironment("Lab06__GrpcEndpoints", "true");
 var cacheEnabled = builder.Configuration["Lab06:CacheEnabled"] ?? "true";
@@ -65,4 +66,29 @@ reviews.WithEnvironment("Lab07__EnableFaults", builder.Configuration["Lab07:Enab
 aggregator.WithEnvironment("Lab06__CacheEnabled", cacheEnabled);
 aggregator.WithEnvironment("Lab06__Transport", builder.Configuration["Lab06:Transport"] ?? "grpc");
 if (builder.Configuration.GetValue<bool>("Lab07:WaitForRedis")) aggregator.WaitFor(redis);
+var mode=builder.Configuration["Authentication:Mode"]??"Keycloak";
+if(mode is not ("Identity" or "IdentityServer" or "Keycloak" or "Development"))throw new InvalidOperationException("Unknown mode");
+if(mode=="Development" && Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")!="Development")throw new InvalidOperationException("Development only");
+if(!builder.Environment.IsDevelopment() && mode=="Keycloak") throw new InvalidOperationException("Local Keycloak HTTP profile is Development only");
+var payments=builder.AddProject<Projects.Payments_Api>("payments-api",launchProfileName:null).WithHttpEndpoint(port:5086).WithHttpHealthCheck("/health/ready");
+gateway.WithReference(payments);
+var targets=new[]{orders,catalog,reviews,aggregator,gateway,payments};
+foreach(var target in targets){target.WithEnvironment("Authentication__Mode",mode);if(builder.Environment.IsDevelopment())target.WithEnvironment("ASPNETCORE_ENVIRONMENT","Development");foreach(var item in builder.Configuration.GetSection("Ownership").GetChildren())if(item.Value is not null)target.WithEnvironment("Ownership__"+item.Key,item.Value);}
+if(mode=="Identity"){
+ var authDb=builder.AddSqlServer("auth-sql",password:builder.AddParameter("lab09-idp-sql-admin",secret:true)).WithImageTag("2022-CU18-ubuntu-22.04").WithDataVolume("gamestore-lab09-auth").AddDatabase("IdentityDb");
+ var signing=builder.AddParameter("jwt-signing",secret:true);var admin=builder.AddParameter("lab09-admin",secret:true);var mail=builder.AddParameter("lab09-mail",secret:true);
+ var auth=builder.AddProject<Projects.Auth_Api>("auth-api",launchProfileName:null).WithHttpsEndpoint(port:5090).WithReference(authDb).WaitFor(authDb).WithEnvironment("Jwt__SecretKey",signing).WithEnvironment("Lab09__AdminPassword",admin).WithEnvironment("Lab09__MockEmail","true").WithEnvironment("Lab09__MailKey",mail).WithEnvironment("ASPNETCORE_ENVIRONMENT","Development");
+ gateway.WithReference(auth).WithEnvironment("ReverseProxy__Clusters__auth__Destinations__d1__Address","https://auth-api/");
+ foreach(var target in targets)target.WithEnvironment("Jwt__SecretKey",signing);
+}else if(mode=="IdentityServer"){
+ var db=builder.AddSqlServer("identityserver-sql",password:builder.AddParameter("lab09-idp-sql-admin",secret:true)).WithImageTag("2022-CU18-ubuntu-22.04").WithDataVolume("gamestore-lab09-identityserver").AddDatabase("IdentityServerDb");
+ var aggSecret=builder.AddParameter("oauth-aggregator",secret:true);var postman=builder.AddParameter("oauth-postman",secret:true);var admin=builder.AddParameter("lab09-admin",secret:true);var user=builder.AddParameter("lab09-user",secret:true);
+ var server=builder.AddProject<Projects.Platform_IdentityServer>("identityserver",launchProfileName:null).WithHttpsEndpoint(port:5091).WithReference(db).WaitFor(db).WithEnvironment("Authentication__Authority","https://localhost:5091").WithEnvironment("OAuth__AggregatorSecret",aggSecret).WithEnvironment("OAuth__PostmanSecret",postman).WithEnvironment("Lab09__AdminPassword",admin).WithEnvironment("Lab09__UserPassword",user).WithEnvironment("ASPNETCORE_ENVIRONMENT","Development");
+ foreach(var target in targets)target.WithReference(server).WithEnvironment("Authentication__Authority","https://localhost:5091");
+ aggregator.WithEnvironment("OAuth__AggregatorSecret",aggSecret);
+}else if(mode=="Keycloak"){
+ var keycloak=builder.AddKeycloak("keycloak",8080,adminPassword:builder.AddParameter("keycloak-admin",secret:true)).WithImageTag("26.0.8").WithDataVolume("gamestore-lab09-keycloak").WithEnvironment("KC_HOSTNAME","http://localhost:8080");
+ foreach(var target in targets)target.WithReference(keycloak).WaitFor(keycloak).WithEnvironment("Authentication__Authority","http://localhost:8080/realms/DevRealmDrivers");
+ aggregator.WithEnvironment("OAuth__AggregatorSecret",builder.AddParameter("oauth-aggregator",secret:true));
+}
 builder.Build().Run();

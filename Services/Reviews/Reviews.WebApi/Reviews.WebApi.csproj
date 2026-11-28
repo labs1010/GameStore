@@ -11,4 +11,5 @@
     <Protobuf Include="Protos/reviews.proto" GrpcServices="Server" />
   </ItemGroup>
   <ItemGroup><ProjectReference Include="../../../Platform.EventBus/Platform.EventBus.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../../Platform.Security/Platform.Security.csproj" /></ItemGroup>
 </Project>

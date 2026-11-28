@@ -1,0 +1,2 @@
+@model string
+<!DOCTYPE html><html><body><h1>Authorize GameStore client</h1><ul>@foreach(var scope in ViewBag.Scopes){<li>@scope</li>}</ul><form method="post">@Html.AntiForgeryToken()<input type="hidden" name="returnUrl" value="@Model"/><button name="accept" value="true">Allow</button><button name="accept" value="false">Deny</button></form></body></html>

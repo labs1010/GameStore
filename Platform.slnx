@@ -22,4 +22,9 @@
   <Project Path="Platform.Tests/Platform.Tests.csproj" />
   <Project Path="Platform.Caching/Platform.Caching.csproj" />
   <Project Path="Platform.EventBus/Platform.EventBus.csproj" />
+  <Project Path="Platform.Security/Platform.Security.csproj" />
+  <Project Path="Services/Payments/Payments.Api/Payments.Api.csproj" />
+  <Project Path="Services/Auth/Auth.Api/Auth.Api.csproj" />
+  <Project Path="Platform.IdentityServer/Platform.IdentityServer.csproj" />
+  <Project Path="infra/keycloak/Keycloak.Infrastructure.csproj" />
 </Solution>

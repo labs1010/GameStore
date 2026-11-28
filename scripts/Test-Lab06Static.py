@@ -36,7 +36,7 @@ check('11 parallelism/partial failures',contains(agg,'Task.WhenAll','RpcExceptio
 check('12 aggregate Redis TTL / no partial caching',contains(agg,'aggregator:order:','TimeSpan.Zero','TimeSpan.FromSeconds(30)','Warnings.Count==0'))
 check('13 grpc interceptor / registration',contains('Platform.ServiceDefaults/LoggingInterceptor.cs','Interceptor','UnaryServerHandler','CorrelationId','rpc.method') and all(contains(p,'Interceptors.Add<LoggingInterceptor>') for p in programs[:3]))
 check('14 Meter / export',contains('Platform.Caching/CacheMetrics.cs','IMeterFactory','cache.hits','cache.misses','cache.level') and contains(defaults,'AddMeter("GameStore.Gateway", "GameStore.Cache")'))
-check('Lab05 gateway routes preserved',len(json.loads(read('Platform.ApiGateway/appsettings.json'))['ReverseProxy']['Routes'])==12)
+check('Lab05 gateway routes preserved',{'orders','customers','games','genres','developers','publishers','reviews','discussions','messages','aggregator','orders-games','products-alias'} <= set(json.loads(read('Platform.ApiGateway/appsettings.json'))['ReverseProxy']['Routes']))
 check('Lab05 database initialization barriers retained',read(app).count('WaitForCompletion(init)')==3 and contains(app,'gamestore-lab05-sql','gamestore-lab05-mongo','User ID=gs_orders','User ID=gs_catalog','gs_reviews:'))
 check('Lab03 SQL command logs restored',contains(defaults,'Microsoft.EntityFrameworkCore.Database.Command','LogEventLevel.Information'))
 check('Clean architecture domain layers not coupled to shared platform',not any('Platform.Caching' in p.read_text() for p in projects if p.stem.endswith('.Domain')))

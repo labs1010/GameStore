@@ -3,3 +3,13 @@
 .vs/
 bin/
 obj/
+
+.pulumi/
+Pulumi.*.yaml
+*.pfx
+*.pem
+*.jwk
+tempkey.jwk
+**/keys/
+**/logs/
+**/.lab09/

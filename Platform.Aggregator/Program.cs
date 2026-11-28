@@ -1,3 +1,4 @@
+using Platform.Security;
 using System.Text.Json.Serialization;
 using Platform.Aggregator.Clients;
 using Platform.Aggregator.Resilience;
@@ -9,10 +10,13 @@ using Platform.Aggregator.Services;
 using Platform.ServiceDefaults;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddPlatformSecurity("aggregator-api");
 builder.Services.AddMemoryCache(); // dedicated size-limited application cache is registered by AddLab06Cache
 builder.AddOptionalRedis();
 builder.Services.AddHealthChecks().AddCheck<RedisReadiness>("redis-cache", HealthStatus.Degraded, tags: new[] { "cache", "redis", "ready" }, timeout: TimeSpan.FromSeconds(3));
 builder.Services.AddSingleton<GrpcResilience>();
+builder.Services.AddSingleton<ServiceTokenProvider>();
+builder.Services.AddHttpClient("oauth-token").RemoveAllResilienceHandlers();
 builder.AddLab06Cache();
 builder.Services.AddGrpcClient<GameStore.Grpc.Orders.OrdersService.OrdersServiceClient>(o=>o.Address=new Uri("http://_grpc.orders-api"))
     .ConfigureChannel(o=>o.ServiceConfig=ClientPolicy.Orders.GrpcConfig("gamestore.orders.v1.OrdersService", "GetOrder"))
@@ -25,11 +29,11 @@ builder.Services.AddGrpcClient<GameStore.Grpc.Reviews.ReviewsService.ReviewsServ
     .RemoveAllResilienceHandlers().AddStandardResilienceHandler(o => { o.Retry.DisableForUnsafeHttpMethods(); o.AttemptTimeout.Timeout=TimeSpan.FromSeconds(65); o.TotalRequestTimeout.Timeout=TimeSpan.FromSeconds(70); o.CircuitBreaker.SamplingDuration=TimeSpan.FromSeconds(150); });
 builder.Services.AddScoped<GrpcOrdersClient>();builder.Services.AddScoped<GrpcCatalogClient>();builder.Services.AddScoped<GrpcReviewsClient>();
 builder.Services.AddHttpClient<OrdersClient>(c => c.BaseAddress = new("https+http://orders-api"))
-    .RemoveAllResilienceHandlers().AddStandardResilienceHandler(ClientPolicy.Orders.ConfigureHttp);
+    .RemoveAllResilienceHandlers().AddStandardResilienceHandler(ClientPolicy.Orders.ConfigureHttp).AddHttpMessageHandler(sp=>new ServiceBearerHandler(sp.GetRequiredService<ServiceTokenProvider>(),"orders-api"));
 builder.Services.AddHttpClient<CatalogClient>(c => c.BaseAddress = new("https+http://catalog-api"))
-    .RemoveAllResilienceHandlers().AddStandardResilienceHandler(ClientPolicy.Catalog.ConfigureHttp);
+    .RemoveAllResilienceHandlers().AddStandardResilienceHandler(ClientPolicy.Catalog.ConfigureHttp).AddHttpMessageHandler(sp=>new ServiceBearerHandler(sp.GetRequiredService<ServiceTokenProvider>(),"products-api"));
 builder.Services.AddHttpClient<ReviewsClient>(c => c.BaseAddress = new("https+http://reviews-api"))
-    .RemoveAllResilienceHandlers().AddStandardResilienceHandler(ClientPolicy.Reviews.ConfigureHttp);
+    .RemoveAllResilienceHandlers().AddStandardResilienceHandler(ClientPolicy.Reviews.ConfigureHttp).AddHttpMessageHandler(sp=>new ServiceBearerHandler(sp.GetRequiredService<ServiceTokenProvider>(),"reviews-api"));
 if (builder.Environment.IsDevelopment())
     foreach (var name in new[] { "orders", "catalog", "reviews" })
         builder.Services.AddHttpClient(name+"-baseline", c=> { c.BaseAddress=new Uri($"https+http://{name}-api"); c.Timeout=TimeSpan.FromSeconds(5); }).RemoveAllResilienceHandlers();
@@ -55,5 +59,6 @@ builder.Services.AddScoped<OrderAggregator>();
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
 var app = builder.Build();
+app.UsePlatformSecurity();
 app.UseMiddleware<CorrelationIdMiddleware>(); app.UseExceptionHandler();
-app.MapControllers(); app.MapDefaultEndpoints(); app.MapCacheDiagnostics(); app.Run();
+app.MapControllers(); app.MapDefaultEndpoints(); if (Security.Legacy(app.Configuration)) app.MapCacheDiagnostics(); app.Run();

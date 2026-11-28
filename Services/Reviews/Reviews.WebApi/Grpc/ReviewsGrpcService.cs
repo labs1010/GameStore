@@ -1,9 +1,11 @@
+using Platform.Security;
 using System.Globalization;
 using Grpc.Core;
 using GameStore.Grpc.Reviews;
 using MediatR;
 using Reviews.Application;
 namespace Reviews.WebApi.Grpc;
+[RequirePermission("reviews:read")]
 public sealed class ReviewsGrpcService(ISender sender) : ReviewsService.ReviewsServiceBase
 {
     public override async Task<ReviewsReply> GetForGames(GetForGamesRequest request,ServerCallContext context)

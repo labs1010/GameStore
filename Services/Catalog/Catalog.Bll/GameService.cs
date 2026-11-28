@@ -17,6 +17,7 @@ public interface IGameService
     Task<GameDto> CreateAsync(CreateGameDto input, CancellationToken ct);
     Task<GameDto> UpdateAsync(long id, UpdateGameDto input, CancellationToken ct);
     Task<GameDto> ChangePriceAsync(long id, ChangePriceDto input, CancellationToken ct);
+    Task<GameDto> PublishAsync(long id, CancellationToken ct);
     Task DeleteAsync(long id, CancellationToken ct);
     Task<IReadOnlyList<GameDto>> RecentlyAddedAsync(long genreId, DateTime since, CancellationToken ct);
 }
@@ -52,8 +53,8 @@ public sealed class GameService(IUnitOfWork unitOfWork, IMapper mapper, TwoLevel
         foreach (var genre in input.GenreIds) game.AddGenre(genre);
         await unitOfWork.Games.AddAsync(game, ct);
         await unitOfWork.SaveChangesAsync(ct);
-        await PostCommit.PublishAsync(publisher, new GameCreatedEvent(game.Id, game.Name, game.Price, Convert.ToHexString(game.RowVersion)), logger);
         if (cache is not null) await CacheKeys.InvalidateAsync(cache, "GameChanged");
+        await PostCommit.PublishAsync(publisher, new GameCreatedEvent(game.Id, game.Name, game.Price, Convert.ToHexString(game.RowVersion)), logger);
         return mapper.Map<GameDto>(game);
     }
     private void CheckVersion(Game game, byte[] version)
@@ -84,6 +85,7 @@ public sealed class GameService(IUnitOfWork unitOfWork, IMapper mapper, TwoLevel
         if (oldPrice != game.Price) await PostCommit.PublishAsync(publisher, new GamePriceChangedEvent(game.Id, game.Name, oldPrice, game.Price, Convert.ToHexString(game.RowVersion)), logger);
         if (cache is not null) await CacheKeys.InvalidateAsync(cache, "GameChanged"); return mapper.Map<GameDto>(game);
     }
+    public async Task<GameDto> PublishAsync(long id,CancellationToken ct) { var game=await Load(id,ct,true); game.Publish(); await unitOfWork.SaveChangesAsync(ct); if(cache is not null) await CacheKeys.InvalidateAsync(cache,"GameChanged"); return mapper.Map<GameDto>(game); }
     public async Task DeleteAsync(long id, CancellationToken ct)
     { var game = await Load(id, ct, true); game.SoftDelete(); await unitOfWork.SaveChangesAsync(ct);
         await PostCommit.PublishAsync(publisher, new GameDeletedEvent(game.Id, game.Name, game.Price, Convert.ToHexString(game.RowVersion)), logger);
