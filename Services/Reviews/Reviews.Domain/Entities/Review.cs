@@ -19,6 +19,7 @@ public sealed class Review : BaseEntity
         GameId = Guard.Game(gameId); GameName = Guard.Text(gameName, 200, nameof(gameName)); Author = Guard.Author(author);
         Rating = new ReviewRating(rating).Value; Text = new ReviewText(text).Value;
     }
+    public void SetProjectedGameName(string name) => GameName = Guard.Text(name, 200, nameof(name));
     public void Edit(int rating, string text)
     {
         var checkedRating = new ReviewRating(rating); var checkedText = new ReviewText(text);

@@ -1,0 +1,40 @@
+PASS All 23 projects in solution
+PASS Project references resolve
+PASS No dependency cycle
+PASS EventBus independent, no API refs in BLL/Application
+PASS JSON syntax
+PASS 01 Aspire broker + volume + management + refs
+PASS 02 compatible package declarations
+PASS 02 Orders client registration
+PASS 02 Catalog client registration
+PASS 02 Reviews client registration
+PASS 02 Aspire automatic health check included in ready/startup
+PASS 03 durable exchange/queues/bindings/DLX
+PASS 03 declare before publish
+PASS 04 event record types and metadata
+PASS 05 persistent JSON and publisher confirms
+PASS 06 CreateAsync save before event
+PASS 06 UpdateAsync save before event
+PASS 06 ChangePriceAsync save before event
+PASS 06 DeleteAsync save before event
+PASS 06 order status commit before publish
+PASS 07 live scoped consumer with manual ack
+PASS 07 typed dispatch
+PASS 08 Ack / Nack false
+PASS 09 SQL PK and transactional handler
+PASS 09 Mongo uniqueness and replay-safe update
+PASS 10 history retained and deleted game blocked
+PASS 10 review/discussion snapshots patch
+PASS 10 both handlers invalidate existing cache
+PASS 11 retry limit and confirmed queue-specific republish
+PASS 12 propagation and ActivitySource
+PASS 13 logs business context and elapsed
+PASS 13 actual DLQ ready count gauge not counter
+PASS Redis Aspire and graceful fallback configuration
+PASS SQL upgrade and permissions wired
+PASS Required documentation and scripts
+PASS No .env/bin/obj
+PASS Every original file retained
+PASS Existing C# test sources and EF migrations retained unchanged
+Original files: 318; identical: 288; modified: 30; missing: 0
+Structural checks: 38/38; compile/runtime NOT verified.

@@ -155,7 +155,7 @@ BEGIN
         IF EXISTS (SELECT 1 FROM dbo.OrderItems WHERE OrderId=@OrderId AND GameId=@GameId)
             THROW 51009, 'Game already in order.', 1;
         INSERT dbo.OrderItems(OrderId, GameId, GameName, UnitPrice, Quantity)
-        SELECT @OrderId, GameId, Name, Price, @Quantity FROM dbo.GameSnapshots WHERE GameId=@GameId;
+        SELECT @OrderId, GameId, Name, Price, @Quantity FROM dbo.GameSnapshots WITH (UPDLOCK,HOLDLOCK) WHERE GameId=@GameId AND IsDeleted=0;
         IF @@ROWCOUNT <> 1 THROW 51010, 'Unknown game.', 1;
         UPDATE dbo.Orders SET UpdatedAt=SYSUTCDATETIME(), UpdatedBy=@Actor
         WHERE Id=@OrderId;

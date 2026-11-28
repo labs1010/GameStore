@@ -6,7 +6,12 @@ public sealed class ReviewRepository(MongoDbContext context) : IReviewRepository
 {
     public Task<Review?> GetByIdAsync(ObjectId id, CancellationToken ct) => context.Reviews.Find(x => x.Id == id).FirstOrDefaultAsync(ct)!;
     public Task<bool> ExistsAsync(long gameId, string authorId, CancellationToken ct) => context.Reviews.Find(x => x.GameId == gameId && x.Author.UserId == authorId).AnyAsync(ct);
-    public Task AddAsync(Review review, CancellationToken ct) => context.Reviews.InsertOneAsync(review, cancellationToken: ct);
+    public async Task AddAsync(Review review, CancellationToken ct)
+    {
+        await context.Reviews.InsertOneAsync(review, cancellationToken: ct);
+        await new GameNameProjection(context).RepairNewDocumentAsync("reviews", review.GameId, review.Id, ct);
+        if (await GetByIdAsync(review.Id, ct) is { } persisted) review.SetProjectedGameName(persisted.GameName);
+    }
     public async Task UpdateAsync(Review review, int expectedVersion, CancellationToken ct)
     {
         // Patch rather than replace: retain arbitrary legacy/optional fields and embedded comments.
@@ -27,7 +32,12 @@ public sealed class ReviewRepository(MongoDbContext context) : IReviewRepository
 public sealed class DiscussionRepository(MongoDbContext context) : IDiscussionRepository
 {
     public Task<Discussion?> GetByIdAsync(ObjectId id, CancellationToken ct) => context.Discussions.Find(x => x.Id == id).FirstOrDefaultAsync(ct)!;
-    public Task AddAsync(Discussion entity, CancellationToken ct) => context.Discussions.InsertOneAsync(entity, cancellationToken: ct);
+    public async Task AddAsync(Discussion entity, CancellationToken ct)
+    {
+        await context.Discussions.InsertOneAsync(entity, cancellationToken: ct);
+        await new GameNameProjection(context).RepairNewDocumentAsync("discussions", entity.GameId, entity.Id, ct);
+        if (await GetByIdAsync(entity.Id, ct) is { } persisted) entity.SetProjectedGameName(persisted.GameName);
+    }
 }
 public sealed class MessageRepository(MongoDbContext context) : IMessageRepository
 {

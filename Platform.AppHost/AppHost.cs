@@ -4,6 +4,15 @@ var builder = DistributedApplication.CreateBuilder(args);
 var orders = builder.AddProject<Projects.Orders_Api>("orders-api").WithEndpoint("http", e => { e.Port = 5082; e.TargetPort = 5082; e.IsProxied = false; }).WithHttpEndpoint(port: 5182, targetPort: 5182, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http");
 var catalog = builder.AddProject<Projects.Catalog_Api>("catalog-api").WithEndpoint("http", e => { e.Port = 5083; e.TargetPort = 5083; e.IsProxied = false; }).WithHttpEndpoint(port: 5183, targetPort: 5183, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http").WithEnvironment("Catalog__ApplyMigrations", "false");
 var reviews = builder.AddProject<Projects.Reviews_WebApi>("reviews-api").WithEndpoint("http", e => { e.Port = 5084; e.TargetPort = 5084; e.IsProxied = false; }).WithHttpEndpoint(port: 5184, targetPort: 5184, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http").WithEnvironment("MongoDb__Initialize", "false").WithEnvironment("MongoDb__DatabaseName", "GameStoreReviews");
+var messagingEnabled = builder.Configuration.GetValue("Lab08:MessagingEnabled", true);
+foreach (var service in new[] { orders, catalog, reviews }) service.WithEnvironment("Lab08__MessagingEnabled", messagingEnabled ? "true" : "false");
+if (messagingEnabled)
+{
+    var rabbit = builder.AddRabbitMQ("messaging").WithDataVolume().WithManagementPlugin();
+    catalog.WithReference(rabbit).WaitFor(rabbit);
+    orders.WithReference(rabbit).WaitFor(rabbit);
+    reviews.WithReference(rabbit).WaitFor(rabbit);
+}
 var redis = builder.AddRedis("redis").WithDataVolume("gamestore-lab06-redis");
 orders.WithReference(redis);
 catalog.WithReference(redis);

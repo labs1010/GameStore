@@ -8,8 +8,18 @@ using Orders.Api;
 using Orders.Bll;
 using Orders.Dal;
 
+using Platform.EventBus;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+if (builder.Configuration.GetValue("Lab08:MessagingEnabled", !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("messaging"))))
+{
+    builder.AddRabbitMQClient("messaging", configureConnectionFactory: factory => { factory.AutomaticRecoveryEnabled = true; factory.TopologyRecoveryEnabled = false; });
+    builder.Services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
+    builder.Services.AddHostedService<TopologyService>();
+    builder.Services.AddGameEventHandlers<Orders.Api.IntegrationEvents.GameProjectionHandler>();
+    builder.Services.AddHostedService<Orders.Api.IntegrationEvents.GameEventsConsumer>();
+}
+
 // Dedicated plaintext HTTP/2 endpoint for local internal calls; REST remains HTTP/1.1.
 if (builder.Configuration.GetValue<bool>("Lab06:GrpcEndpoints", builder.Environment.IsDevelopment()))
     builder.WebHost.ConfigureKestrel(o => {

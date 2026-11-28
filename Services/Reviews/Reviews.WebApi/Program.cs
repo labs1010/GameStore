@@ -5,8 +5,18 @@ using Reviews.Application;
 using Reviews.Infrastructure;
 using Reviews.WebApi;
 var initializeOnly = args.Contains("--initialize-only");
+using Platform.EventBus;
 var builder = WebApplication.CreateBuilder(args.Where(x => x != "--initialize-only").ToArray());
 builder.AddServiceDefaults();
+if (!initializeOnly && builder.Configuration.GetValue("Lab08:MessagingEnabled", !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("messaging"))))
+{
+    builder.AddRabbitMQClient("messaging", configureConnectionFactory: factory => { factory.AutomaticRecoveryEnabled = true; factory.TopologyRecoveryEnabled = false; });
+    builder.Services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
+    builder.Services.AddHostedService<TopologyService>();
+    builder.Services.AddGameEventHandlers<Reviews.WebApi.IntegrationEvents.GameProjectionHandler>();
+    builder.Services.AddHostedService<Reviews.WebApi.IntegrationEvents.GameEventsConsumer>();
+}
+
 // Dedicated plaintext HTTP/2 endpoint for local internal calls; REST remains HTTP/1.1.
 if (builder.Configuration.GetValue<bool>("Lab06:GrpcEndpoints", builder.Environment.IsDevelopment()))
     builder.WebHost.ConfigureKestrel(o => {

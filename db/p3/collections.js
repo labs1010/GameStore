@@ -41,3 +41,11 @@
   store.reviews.createIndex({ gameId: 1, createdAt: -1, _id: -1 }, { name: "reviews_game_date" });
   store.messages.createIndex({ discussionId: 1, createdAt: 1, _id: 1 }, { name: "messages_thread_date" });
 }
+
+{
+  const store = db.getSiblingDB("GameStoreReviews");
+  for (const name of ["processedEvents", "gameNameSnapshots"]) {
+    if (!store.getCollectionNames().includes(name)) store.createCollection(name);
+  }
+  store.processedEvents.createIndex({eventId:1},{name:"processed_event_id_unique",unique:true});
+}

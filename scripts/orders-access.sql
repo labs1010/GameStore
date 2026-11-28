@@ -17,5 +17,7 @@ GRANT SELECT, INSERT ON dbo.Customers TO gs_orders;
 GRANT UPDATE (FullName, Email, UpdatedAt, UpdatedBy, IsDeleted) ON dbo.Customers TO gs_orders;
 GRANT SELECT ON dbo.Orders TO gs_orders;
 GRANT SELECT ON dbo.OrderItems TO gs_orders;
-GRANT SELECT ON dbo.GameSnapshots TO gs_orders;
+GRANT SELECT, INSERT ON dbo.GameSnapshots TO gs_orders;
+GRANT UPDATE (Name, Price, SourceVersion, IsDeleted) ON dbo.GameSnapshots TO gs_orders;
+GRANT SELECT, INSERT ON dbo.ProcessedEvents TO gs_orders;
 GO

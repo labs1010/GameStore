@@ -7,4 +7,5 @@
   <ItemGroup>
     <ProjectReference Include="../../../Platform.Caching/Platform.Caching.csproj" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../../Platform.EventBus/Platform.EventBus.csproj" /></ItemGroup>
 </Project>

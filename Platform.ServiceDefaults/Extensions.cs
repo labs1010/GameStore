@@ -54,10 +54,10 @@ public static class Extensions
         builder.Logging.AddOpenTelemetry(o => { o.IncludeFormattedMessage = true; o.IncludeScopes = true; o.ParseStateValues = true; });
         var telemetry = builder.Services.AddOpenTelemetry()
             .ConfigureResource(r => r.AddService(builder.Environment.ApplicationName).AddAttributes(new Dictionary<string,object> { ["deployment.environment.name"] = builder.Environment.EnvironmentName }))
-            .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation().AddMeter("GameStore.Gateway", "GameStore.Cache").AddMeter("Polly", "Orders.Api", "Catalog.Api", "Reviews.WebApi"))
+            .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation().AddMeter("GameStore.Gateway", "GameStore.Cache").AddMeter("Platform.Messaging").AddMeter("Polly", "Orders.Api", "Catalog.Api", "Reviews.WebApi"))
             .WithTracing(t => t.SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(ratio)))
                 .AddSource(builder.Environment.ApplicationName, "GameStore.Business", "GameStore.Aggregator", "GameStore.Cache", "GameStore.GrpcClient", "MongoDB.Driver.Core.Extensions.DiagnosticSources", "Yarp.ReverseProxy")
-                .AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddSqlClientInstrumentation());
+                .AddSource("Platform.Messaging").AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddSqlClientInstrumentation());
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])) telemetry.UseOtlpExporter();
         return builder;
     }
@@ -75,7 +75,7 @@ public static class Extensions
     }
     public static HealthCheckOptions Options(string tag) => new()
     {
-        Predicate = r => r.Tags.Contains(tag),
+        Predicate = r => r.Tags.Contains(tag) || ((tag is "ready" or "startup") && r.Name == "RabbitMQ.Client"),
         ResultStatusCodes = { [HealthStatus.Healthy] = 200, [HealthStatus.Degraded] = 200, [HealthStatus.Unhealthy] = 503 },
         ResponseWriter = (context, report) => context.Response.WriteAsJsonAsync(new
         {

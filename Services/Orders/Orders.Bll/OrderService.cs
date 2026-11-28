@@ -1,4 +1,5 @@
 using AutoMapper;
+using Platform.EventBus;
 using Platform.Caching;
 using Orders.Bll.Caching;
 using Microsoft.Extensions.Logging;
@@ -18,7 +19,7 @@ public interface IOrderService
     Task ChangeStatusAsync(long id, byte[] version, OrderStatus status, CancellationToken ct);
     Task DeleteAsync(long id, VersionDto dto, CancellationToken ct);
 }
-public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<OrderService> log, TwoLevelCache? cache = null) : IOrderService
+public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<OrderService> log, TwoLevelCache? cache = null, IEventPublisher? publisher = null) : IOrderService
 {
     private const string Actor = "orders-api";
     public async Task<OrderDto> GetAsync(long id, CancellationToken ct) =>
@@ -111,6 +112,7 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
         };
         if (!allowed) throw new BusinessConflictException("Перехід статусу недоступний.");
         await work.Orders.ChangeStatusAsync(id, version, status, Actor, ct);
+        await PostCommit.PublishAsync(publisher, new OrderStatusChangedEvent(id, order.Status.ToString(), status.ToString()), log);
         if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
     }
 }

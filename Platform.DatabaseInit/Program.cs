@@ -28,7 +28,7 @@ var catalogConnection = Required("ConnectionStrings:CatalogAdmin");
 var mongoConnection = Required("ConnectionStrings:ReviewsAdmin");
 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
 var ct = timeout.Token;
-await RunSql(ordersConnection, new[] { "db/p1/schema.sql", "db/p1/procedures.sql", "db/p1/seed.sql", "scripts/orders-access.sql" }, "OrdersPassword", ordersPassword, ct);
+await RunSql(ordersConnection, new[] { "db/p1/schema.sql", "db/p1/lab08-events.sql", "db/p1/procedures.sql", "db/p1/seed.sql", "scripts/orders-access.sql" }, "OrdersPassword", ordersPassword, ct);
 Console.WriteLine("Orders initialized");
 await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(catalogConnection).Options))
 {
@@ -45,7 +45,7 @@ builder.Services.AddInfrastructure(config);
 using var host = builder.Build();
 await host.Services.GetRequiredService<IndexCreationService>().StartAsync(ct);
 var mongo = host.Services.GetRequiredService<MongoDbContext>().Database;
-var privileges = new BsonArray(new[] { "reviews", "discussions", "messages" }.Select(c => new BsonDocument
+var privileges = new BsonArray(new[] { "reviews", "discussions", "messages", "processedEvents", "gameNameSnapshots" }.Select(c => new BsonDocument
 {
     { "resource", new BsonDocument { { "db", "GameStoreReviews" }, { "collection", c } } },
     { "actions", new BsonArray { "find", "insert", "update", "remove" } }

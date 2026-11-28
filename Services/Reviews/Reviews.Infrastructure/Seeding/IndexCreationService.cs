@@ -10,6 +10,12 @@ public sealed class IndexCreationService(MongoDbContext context, IEnumerable<IDa
     {
         if (!options.Value.Initialize) return;
         await EnsureCollectionsAsync(ct);
+        foreach (var collection in new[] { "processedEvents", "gameNameSnapshots" })
+        {
+            try { await context.Database.CreateCollectionAsync(collection, cancellationToken: ct); }
+            catch (MongoCommandException ex) when (ex.Code == 48) { }
+        }
+        await IndexAsync("processedEvents", new BsonDocument("eventId",1), "processed_event_id_unique", true, ct);
         await LegacyCompatibility.UpgradeAsync(context, ct);
         // Fail startup on duplicate historical authors; never delete or merge existing reviews.
         await IndexAsync("reviews", new BsonDocument { { "gameId", 1 }, { "createdAt", -1 }, { "_id", -1 } }, "reviews_game_date", false, ct);

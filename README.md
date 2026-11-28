@@ -429,3 +429,16 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Test-Lab07Resilience.ps1
 ```
 
 Для експерименту потрібне замовлення з позиціями. Контрольні питання та сценарій захисту: [defense](docs/lab07/defense.md). [Реалізація](docs/lab07/implementation.md), [політики](docs/lab07/resilience-policies.md), [метрики](docs/lab07/metrics-reference.md), [критерії](docs/lab07/acceptance-checklist.md), [тести](docs/lab07/test-results.md), [експеримент](docs/lab07/resilience-results.md), [знімки](docs/lab07/screenshots/README.md). Не видаляйте volumes і бази. Секрети генеруються локально скриптом Start-Lab05.
+
+## ЛР №8 — асинхронна подієва архітектура
+
+Catalog після SaveChanges публікує повний знімок гри в RabbitMQ; Orders оновлює GameSnapshots транзакційно, Reviews — gameName у документах. Історичні OrderItems не змінюються. Використано Aspire.RabbitMQ.Client.v7 9.5.2, RabbitMQ.Client 7.1.2, durable topology, publisher confirms, manual Ack/Nack, 3 retry, DLQ, W3C propagation та метрики. MongoDB standalone: повторювані умовні оновлення без повної атомарності між колекціями. Transactional Outbox не додано.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-Lab08.ps1
+# Друге вікно PowerShell:
+powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Lab08.ps1 -RunTests
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-Lab08Events.ps1 -KeepDemoData
+```
+
+Старий режим: `Start-Lab08.ps1 -DisableMessaging`. Документація: [реалізація](docs/lab08/implementation.md), [13 критеріїв](docs/lab08/acceptance-checklist.md), [події](docs/lab08/event-contracts.md), [топологія](docs/lab08/messaging-topology.md), [захист](docs/lab08/defense.md), [перевірки](docs/lab08/test-results.md), [скриншоти](docs/lab08/screenshots/README.md). Runtime і університетська автоперевірка не виконані.

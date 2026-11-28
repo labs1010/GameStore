@@ -21,4 +21,5 @@
   <Project Path="Platform.DatabaseInit/Platform.DatabaseInit.csproj" />
   <Project Path="Platform.Tests/Platform.Tests.csproj" />
   <Project Path="Platform.Caching/Platform.Caching.csproj" />
+  <Project Path="Platform.EventBus/Platform.EventBus.csproj" />
 </Solution>

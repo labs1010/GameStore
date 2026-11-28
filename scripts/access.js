@@ -1,7 +1,7 @@
 {
   const store = db.getSiblingDB("GameStoreReviews");
   const role = "gs_reviews_crud";
-  const privileges = ["reviews", "discussions", "messages"].map(collection => ({
+  const privileges = ["reviews", "discussions", "messages", "processedEvents", "gameNameSnapshots"].map(collection => ({
     resource: { db: store.getName(), collection }, actions: ["find", "insert", "update", "remove"]
   }));
   if (!store.getRole(role)) store.createRole({ role, privileges, roles: [] });

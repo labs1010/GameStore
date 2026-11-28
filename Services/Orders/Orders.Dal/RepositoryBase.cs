@@ -62,4 +62,4 @@ public abstract class BaseDapperRepository<T>(SqlConnection c, Func<SqlTransacti
 }
 
 public sealed class GameSnapshotRepository(SqlConnection c, Func<SqlTransaction?> tx)
-    : BaseDapperRepository<GameSnapshot>(c, tx, "dbo.GameSnapshots", "GameId", "1=1"), IGameSnapshotRepository { }
+    : BaseDapperRepository<GameSnapshot>(c, tx, "dbo.GameSnapshots", "GameId", "IsDeleted=0"), IGameSnapshotRepository { }
