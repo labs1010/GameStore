@@ -26,3 +26,5 @@ tempkey.jwk
 **/TestResults/
 *.bundle
 *.zip
+
+__pycache__/

@@ -8,7 +8,7 @@ using Platform.Security;
 using Platform.ServiceDefaults;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.DataProtection;
-var builder=WebApplication.CreateBuilder(args);
+var builder=WebApplication.CreateBuilder(args.Where(a => a != "--design-only").ToArray());
 builder.AddServiceDefaults();
 builder.Services.AddDbContext<ApplicationDbContext>(o=>o.UseSqlServer(builder.Configuration.GetConnectionString("IdentityDb")??throw new InvalidOperationException("IdentityDb missing")));
 builder.Services.AddIdentity<ApplicationUser,IdentityRole>(o=>{o.Password.RequiredLength=8;o.Lockout.MaxFailedAccessAttempts=5;o.User.RequireUniqueEmail=true;o.SignIn.RequireConfirmedEmail=true;}).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();

@@ -20,7 +20,7 @@ public static class Security
     public static string Mode(IConfiguration c) => c["Authentication:Mode"] ?? "Keycloak";
     public static bool Legacy(IConfiguration c) => Mode(c)=="Development";
     public static string Scope(string permission) => permission switch {
-        "orders:create" => "orders.create", "orders:update" => "orders.write", "products:create" => "products.create", "products:update" => "products.write", _ => permission.Replace(':','.') };
+        "orders:create" => "orders.create", "orders:update" => "orders.write", "products:create" or "products:update" => "products.write", _ => permission.Replace(':','.') };
     public static string Resource(string permission) => permission.Split(':')[0]+"-api";
     public static TokenValidationParameters IdentityParameters(IConfiguration c) {
         var secret=c["Jwt:SecretKey"] ?? throw new InvalidOperationException("JWT signing secret missing");

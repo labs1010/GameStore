@@ -48,6 +48,16 @@ public sealed class OrderRepository(SqlConnection c, Func<SqlTransaction?> tx)
         });
     }
 
+    // These overloads preserve the stored-procedure rules, RowVersion and audit actor.
+    public Task<long> AddAsync(Order entity, CancellationToken ct = default) =>
+        AddAsync(entity.CustomerId, entity.CreatedBy, ct);
+    public Task UpdateAsync(Order entity, CancellationToken ct = default) =>
+        UpdateAsync(entity.Id, entity.RowVersion,
+            (entity.Details ?? throw new ValidationException("Order details are required.")).ContactEmail,
+            entity.Details.Comment, entity.UpdatedBy, ct);
+    public Task DeleteAsync(Order entity, CancellationToken ct = default) =>
+        DeleteAsync(entity.Id, entity.RowVersion, entity.UpdatedBy, ct);
+
     public async Task<long> AddAsync(long customerId, string actor, CancellationToken ct)
     {
         var args = new DynamicParameters(new { CustomerId = customerId, Actor = actor });

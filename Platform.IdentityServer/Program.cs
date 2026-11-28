@@ -2,7 +2,7 @@ using Platform.IdentityServer.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Platform.ServiceDefaults;
-var builder=WebApplication.CreateBuilder(args);
+var builder=WebApplication.CreateBuilder(args.Where(a => a != "--design-only").ToArray());
 builder.AddServiceDefaults();
 var connection=builder.Configuration.GetConnectionString("IdentityServerDb")??throw new InvalidOperationException("IdentityServerDb missing");
 var assembly=typeof(ApplicationDbContext).Assembly.GetName().Name;

@@ -112,7 +112,7 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
         };
         if (!allowed) throw new BusinessConflictException("Перехід статусу недоступний.");
         await work.Orders.ChangeStatusAsync(id, version, status, Actor, ct);
-        await PostCommit.PublishAsync(publisher, new OrderStatusChangedEvent(id, order.Status.ToString(), status.ToString()), log);
         if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
+        await PostCommit.PublishAsync(publisher, new OrderStatusChangedEvent(id, order.Status.ToString(), status.ToString()), log);
     }
 }

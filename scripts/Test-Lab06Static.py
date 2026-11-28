@@ -28,7 +28,15 @@ for d,a,b,r,g in services:
     check(f'HTTP/2 {d} separate endpoints',contains(f'{p}/Program.cs',f'ListenLocalhost({r}',f'ListenLocalhost({g}','HttpProtocols.Http2','HttpProtocols.Http1') and contains(app,f'targetPort: {g}', 'name: "grpc"'))
     check(f'04 {d} cache integration path',contains(f'Services/{d}/{b}/Caching/CacheKeys.cs','GetOrCreateAsync','InvalidateWithAggregatorAsync'))
 check('03 bounded memory + eviction + per-entry size',contains(cache,'IMemoryCache','SizeLimit = 10_000','Size =','SlidingExpiration','AbsoluteExpirationRelativeToNow','CacheItemPriority','RegisterPostEvictionCallback'))
-check('05 invalidation after commit/save/acknowledged writes',contains('Services/Catalog/Catalog.Bll/GameService.cs','SaveChangesAsync(ct);','CacheKeys.InvalidateAsync') and contains('Services/Orders/Orders.Bll/OrderService.cs','CommitAsync(ct);','CacheKeys.InvalidateAsync') and all('CacheKeys.InvalidateAsync' in p.read_text() for p in (root/'Services/Reviews/Reviews.Application/Reviews/Commands').rglob('*Command.cs')))
+def ordered(text, first, second):
+    return first in text and second in text and text.index(first) < text.index(second)
+def method(text, name):
+    start=re.search(r'public async Task(?:<[^>]+>)? '+name+r'\(',text).start()
+    next_method=re.search(r'\n    (?:public|private) ',text[start+1:])
+    return text[start:start+1+next_method.start()] if next_method else text[start:]
+catalog=read('Services/Catalog/Catalog.Bll/GameService.cs')
+orders=read('Services/Orders/Orders.Bll/OrderService.cs')
+check('05 invalidation after commit/save/acknowledged writes',all(ordered(method(catalog,n),'SaveChangesAsync(ct)','CacheKeys.InvalidateAsync') for n in ('CreateAsync','UpdateAsync','ChangePriceAsync','PublishAsync','DeleteAsync')) and ordered(method(orders,'CreateAsync'),'CommitAsync(ct)','CacheKeys.InvalidateAsync') and all(ordered(p.read_text(),'await reviews.'+op,'CacheKeys.InvalidateAsync') for op in ('AddAsync','UpdateAsync','DeleteAsync') for p in (root/'Services/Reviews/Reviews.Application/Reviews/Commands').rglob({'AddAsync':'CreateReviewCommand.cs','UpdateAsync':'UpdateReviewCommand.cs','DeleteAsync':'DeleteReviewCommand.cs'}[op])))
 check('06 distributed Redis registrations',all(contains(p,'AddOptionalRedis()') for p in programs) and contains('Platform.ServiceDefaults/OptionalRedis.cs','AddRedisDistributedCache("redis"','DisableHealthChecks = true') and contains(cache,'IDistributedCache'))
 check('07 L1/L2/factory/expiry/fallback',contains(cache,'Local.TryGetValue','redis!.GetAsync','await factory(ct)','redis!.SetAsync','ExpiresAt','LocalVersion','pending','ct.ThrowIfCancellationRequested()'))
 check('10 named typed clients',read('Platform.Aggregator/Program.cs').count('AddGrpcClient<')==6 and read('Platform.Aggregator/Program.cs').count('AddGrpcClient<Health.HealthClient>')==3 and all('http://_grpc.'+d.lower()+'-api' in read('Platform.Aggregator/Program.cs') for d,*_ in services))

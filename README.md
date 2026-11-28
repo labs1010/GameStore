@@ -1,4 +1,8 @@
-# GameStore — Лабораторні №1–6
+# GameStore — Лабораторні №1–10
+
+## Фінальний аудит
+
+Почніть із [інструкції запуску](docs/final/setup-guide.md) та `scripts/Verify-AllLabs.ps1`. [Матриця 126 критеріїв](docs/final/acceptance-matrix.md), [результати перевірок](docs/final/test-results.md), [відкриті вимоги](docs/final/known-issues.md), [здача і Git](docs/final/submission-guide.md). Історичні інструкції нижче збережено; їхні попередні результати не є доказами фінальної компіляції.
 
 ## Лабораторна №6: gRPC та дворівневе кешування
 

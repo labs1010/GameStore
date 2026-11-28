@@ -16,5 +16,11 @@ public sealed class Lab09PermissionTests {
  [Theory,InlineData("{"),InlineData("null"),InlineData("{\"permissions\":{}}"),InlineData("{\"permissions\":[{\"rsname\":\"payments-api\",\"scopes\":[\"orders:read\"]}]}")]
  public void MalformedOrWrongResourceDenied(string payload){var user=new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim("authorization",payload)},"test"));Assert.False(Security.Allows(user,"orders:read","Keycloak"));}
  [Fact] public void AdminWithoutPermissionDenied(){var user=new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim("realm_access","{\"roles\":[\"admin\"]}")},"test"));Assert.False(Security.Allows(user,"payments:read","Keycloak"));}
+ [Fact] public void UserCannotUseAdministrativeWriteScope(){
+  var user=new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim("scope","orders.create orders.write payments.refund"),new Claim("role","User")},"test"));
+  Assert.True(Security.Allows(user,"orders:create","IdentityServer"));
+  Assert.False(Security.Allows(user,"orders:update","IdentityServer"));
+  Assert.False(Security.Allows(user,"payments:refund","IdentityServer"));
+ }
  [Fact] public void ScopeStringAndRoleRequired(){var user=new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim("scope","orders.read products.read"),new Claim("role","User")},"test"));Assert.True(Security.Allows(user,"orders:read","IdentityServer"));Assert.False(Security.Allows(user,"orders:delete","IdentityServer"));}
 }
