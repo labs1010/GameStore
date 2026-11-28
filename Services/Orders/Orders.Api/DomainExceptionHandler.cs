@@ -12,7 +12,7 @@ public sealed class DomainExceptionHandler(ILogger<DomainExceptionHandler> log) 
         {
             NotFoundException => 404, BusinessConflictException => 409, ValidationException => 400, _ => 500
         };
-        if (status == 500) log.LogError("Failure {Type} in request {TraceId}", ex.GetType().Name, http.TraceIdentifier);
+        if (status == 500) log.LogError("Failure {Type} in request {RequestId}", ex.GetType().Name, http.TraceIdentifier);
         http.Response.StatusCode = status;
         await http.Response.WriteAsJsonAsync(new ProblemDetails {
             Status = status, Title = ex is DomainException ? ex.Message : "Внутрішня помилка сервера.",

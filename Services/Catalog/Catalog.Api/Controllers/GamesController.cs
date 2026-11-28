@@ -1,3 +1,4 @@
+using Platform.ServiceDefaults;
 using System.ComponentModel.DataAnnotations;
 using Catalog.Bll;
 using FluentValidation;
@@ -18,13 +19,13 @@ public sealed class GamesController(IGameService service) : ControllerBase
     public async Task<ActionResult<GameDetailsDto>> Details(long id, CancellationToken ct) => Ok(await service.DetailsAsync(id, ct));
     [HttpPost, ProducesResponseType(typeof(GameDto), 201)]
     public async Task<ActionResult<GameDto>> Create(CreateGameDto input, [FromServices] IValidator<CreateGameDto> validator, CancellationToken ct)
-    { await Validate(input, validator, ct); var game = await service.CreateAsync(input, ct); return CreatedAtAction(nameof(GetById), new { id = game.Id }, game); }
+    { await Validate(input, validator, ct); using var activity = BusinessTelemetry.Source.StartActivity("CreateGame"); var game = await service.CreateAsync(input, ct); activity?.SetTag("game.id", game.Id); HttpContext.RequestServices.GetRequiredService<ILogger<GamesController>>().LogInformation("Game {GameId} created", game.Id); return CreatedAtAction(nameof(GetById), new { id = game.Id }, game); }
     [HttpPut("{id:long}"), ProducesResponseType(typeof(GameDto), 200)]
     public async Task<ActionResult<GameDto>> Update(long id, UpdateGameDto input, [FromServices] IValidator<UpdateGameDto> validator, CancellationToken ct)
     { await Validate(input, validator, ct); return Ok(await service.UpdateAsync(id, input, ct)); }
     [HttpPatch("{id:long}/price"), ProducesResponseType(typeof(GameDto), 200)]
     public async Task<ActionResult<GameDto>> Price(long id, ChangePriceDto input, [FromServices] IValidator<ChangePriceDto> validator, CancellationToken ct)
-    { await Validate(input, validator, ct); return Ok(await service.ChangePriceAsync(id, input, ct)); }
+    { await Validate(input, validator, ct); using var activity = BusinessTelemetry.Source.StartActivity("ChangeGamePrice"); activity?.SetTag("game.id", id); var game = await service.ChangePriceAsync(id, input, ct); HttpContext.RequestServices.GetRequiredService<ILogger<GamesController>>().LogInformation("Game {GameId} price changed to {Price}", id, game.Price); return Ok(game); }
     [HttpDelete("{id:long}"), ProducesResponseType(204)]
     public async Task<IActionResult> Delete(long id, CancellationToken ct) { await service.DeleteAsync(id, ct); return NoContent(); }
     [HttpGet("recently-added"), ProducesResponseType(typeof(IReadOnlyList<GameDto>), 200)]

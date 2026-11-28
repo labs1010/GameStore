@@ -1,3 +1,6 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Platform.ServiceDefaults;
 using Catalog.Api;
 using Catalog.Bll;
 using Catalog.Dal;
@@ -5,12 +8,10 @@ using Catalog.Dal.Repositories;
 using Catalog.Dal.Seeding;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
-using Serilog.Context;
-using Serilog.Events;
 var initializeOnly = args.Contains("--initialize-only");
 var builder = WebApplication.CreateBuilder(args.Where(x => x != "--initialize-only").ToArray());
-builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration).Enrich.FromLogContext());
+builder.AddServiceDefaults();
+builder.Services.AddHealthChecks().AddCheck<SqlReadiness>("sql", timeout: TimeSpan.FromSeconds(5));
 builder.Services.AddDbContext<AppDbContext>((sp, o) => o.UseSqlServer(sp.GetRequiredService<IConfiguration>().GetConnectionString("CatalogDb") ?? throw new InvalidOperationException("CatalogDb configuration is missing.")));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IGameService, GameService>(); builder.Services.AddScoped<IGenreService, GenreService>();
@@ -27,14 +28,22 @@ if (initializeOnly || app.Configuration.GetValue<bool>("Catalog:ApplyMigrations"
     if (!app.Environment.IsProduction() && app.Configuration.GetValue<bool>("Catalog:SeedDemo")) await DbInitializer.SeedAsync(db);
 }
 if (initializeOnly) return;
-app.Use(async (ctx, next) =>
-{
-    using var correlation = LogContext.PushProperty("CorrelationId", ctx.TraceIdentifier);
-    using var path = LogContext.PushProperty("RequestPath", ctx.Request.Path.Value);
-    using var user = LogContext.PushProperty("UserId", ctx.User.Identity?.IsAuthenticated == true ? ctx.User.Identity.Name : null);
-    ctx.Response.Headers["X-Correlation-Id"] = ctx.TraceIdentifier;
-    await next();
-});
-app.UseSerilogRequestLogging(o => o.GetLevel = (ctx, _, _) => ctx.Response.StatusCode >= 500 ? LogEventLevel.Error : LogEventLevel.Information);
-app.UseExceptionHandler(); app.UseSwagger(); app.UseSwaggerUI(); app.MapControllers(); app.Run();
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseExceptionHandler(); app.UseSwagger(); app.UseSwaggerUI(); app.MapControllers(); app.MapDefaultEndpoints(); app.Run();
 public partial class Program { }
+
+public sealed class SqlReadiness(IConfiguration configuration) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
+    {
+        try
+        {
+            await using var connection = new SqlConnection(configuration.GetConnectionString("CatalogDb"));
+            await connection.OpenAsync(ct);
+            await using var command = new SqlCommand("SELECT TOP (1) 1 FROM dbo.Games", connection);
+            await command.ExecuteScalarAsync(ct);
+            return HealthCheckResult.Healthy();
+        }
+        catch (Exception) when (!ct.IsCancellationRequested) { return HealthCheckResult.Unhealthy("Database or schema unavailable."); }
+    }
+}

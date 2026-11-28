@@ -1,3 +1,4 @@
+using Platform.ServiceDefaults;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Reviews.Application;
@@ -12,10 +13,10 @@ public sealed class ReviewsController(ISender sender) : ApiController(sender)
     { var result = await Sender.Send(new GetReviewByIdQuery(id), ct); Response.Headers.ETag = $"\"{result.Version}\""; return Ok(result); }
     [HttpPost]
     public async Task<ActionResult<ReviewDto>> Create(CreateReviewCommand command, CancellationToken ct)
-    { var result = await Sender.Send(command, ct); return CreatedAtAction(nameof(GetById), new { id = result.Id }, result); }
+    { using var activity = BusinessTelemetry.Source.StartActivity("CreateReview"); activity?.SetTag("game.id", command.GameId); var result = await Sender.Send(command, ct); activity?.SetTag("review.id", result.Id); HttpContext.RequestServices.GetRequiredService<ILogger<ReviewsController>>().LogInformation("Review {ReviewId} created for {GameId}", result.Id, command.GameId); return CreatedAtAction(nameof(GetById), new { id = result.Id }, result); }
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(string id, UpdateReviewBody body, CancellationToken ct)
-    { await Sender.Send(new UpdateReviewCommand(id, body.Rating, body.Text, body.ExpectedVersion), ct); return NoContent(); }
+    { using var activity = BusinessTelemetry.Source.StartActivity("UpdateReview"); activity?.SetTag("review.id", id); await Sender.Send(new UpdateReviewCommand(id, body.Rating, body.Text, body.ExpectedVersion), ct); HttpContext.RequestServices.GetRequiredService<ILogger<ReviewsController>>().LogInformation("Review {ReviewId} updated", id); return NoContent(); }
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id, [FromQuery, Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int expectedVersion, CancellationToken ct)
     { await Sender.Send(new DeleteReviewCommand(id, expectedVersion), ct); return NoContent(); }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using MongoDB.Driver.Core.Extensions.DiagnosticSources;
 using Reviews.Domain;
 namespace Reviews.Infrastructure;
 public sealed class MongoDbOptions
@@ -15,7 +16,9 @@ public sealed class MongoDbContext
     {
         MongoMappings.Register();
         if (string.IsNullOrWhiteSpace(options.Value.ConnectionString)) throw new InvalidOperationException("MongoDb:ConnectionString must be configured.");
-        Client = new MongoClient(options.Value.ConnectionString); Database = Client.GetDatabase(options.Value.DatabaseName);
+        var settings = MongoClientSettings.FromConnectionString(options.Value.ConnectionString);
+        settings.ClusterConfigurator = cb => cb.Subscribe(new DiagnosticsActivityEventSubscriber());
+        Client = new MongoClient(settings); Database = Client.GetDatabase(options.Value.DatabaseName);
     }
     public IMongoClient Client { get; }
     public IMongoDatabase Database { get; }

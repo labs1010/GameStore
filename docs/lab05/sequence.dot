@@ -1,0 +1,4 @@
+digraph Sequence {
+ graph [rankdir=TB,bgcolor="white",fontname="DejaVu Sans",pad=0.25,nodesep=0.4,ranksep=0.5]; node [shape=box,style="rounded,filled",fillcolor="#e7f0fa",fontname="DejaVu Sans",color="#38587b"]; edge [fontname="DejaVu Sans",color="#38587b"];
+ a [label="1. Клієнт → Gateway\nGET /api/aggregator/orders/{id}/full"]; b [label="2. Gateway → Aggregator\nX-Correlation-Id + traceparent"]; c [label="3. Aggregator → Orders → SQL\nОтримати замовлення та унікальні GameId"]; d [label="4a. Catalog → SQL\nGET /api/games/{gameId}"]; e [label="4b. Reviews → MongoDB\nGET /api/reviews?gameId=…"]; f [label="5. Task.WhenAll\nДоступні дані + warnings",fillcolor="#e4f3e7"]; g [label="6. Gateway → Клієнт\nFullOrderDto / HTTP 200",fillcolor="#e4f3e7"]; a->b->c; c->d; c->e; {rank=same;d;e}; d->f; e->f; f->g;
+}

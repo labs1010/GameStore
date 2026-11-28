@@ -1,13 +1,15 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Platform.ServiceDefaults;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Orders.Api;
 using Orders.Bll;
 using Orders.Dal;
-using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration)
-    .Enrich.FromLogContext().WriteTo.Console());
+builder.AddServiceDefaults();
+builder.Services.AddHealthChecks().AddCheck<SqlReadiness>("sql", timeout: TimeSpan.FromSeconds(5));
 builder.Services.AddScoped<IUnitOfWork>(services =>
 {
     var connection = services.GetRequiredService<IConfiguration>().GetConnectionString("OrdersDb")
@@ -33,11 +35,27 @@ builder.Services.Configure<ApiBehaviorOptions>(opts => opts.InvalidModelStateRes
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 var app = builder.Build();
-app.UseSerilogRequestLogging(o => o.EnrichDiagnosticContext = (d, h) => d.Set("TraceId", h.TraceIdentifier));
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapControllers();
-app.Run();
+app.MapDefaultEndpoints(); app.Run();
 
 public partial class Program { }
+
+public sealed class SqlReadiness(IConfiguration configuration) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
+    {
+        try
+        {
+            await using var connection = new SqlConnection(configuration.GetConnectionString("OrdersDb"));
+            await connection.OpenAsync(ct);
+            await using var command = new SqlCommand("SELECT TOP (1) 1 FROM dbo.Orders", connection);
+            await command.ExecuteScalarAsync(ct);
+            return HealthCheckResult.Healthy();
+        }
+        catch (Exception) when (!ct.IsCancellationRequested) { return HealthCheckResult.Unhealthy("Database or schema unavailable."); }
+    }
+}

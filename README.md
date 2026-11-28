@@ -1,3 +1,49 @@
+# GameStore — ЛР 1–5 (.NET Aspire)
+
+ЛР №5: єдина мікросервісна платформа цифрового магазину. Збережено попередні реалізації, SQL/Mongo-скрипти, міграції, тести й документацію. Підготовлений вихідний код; збірка та реальний запуск не підтверджені в середовищі без SDK і Docker.
+
+## Швидкий запуск ЛР 5 (Windows PowerShell)
+
+Потрібні .NET SDK 9.0.308 (або сумісний patch за global.json), .NET 8 runtime, Docker Desktop у режимі Linux containers. Відкрити термінал у корені GameStore. Перший запуск відновить NuGet-пакети та використає наявні образи SQL Server/MongoDB, якщо вони завантажені. Не запускати Compose та оркестровані БД одночасно.
+
+```powershell
+dotnet --info
+dotnet tool restore
+dotnet restore Platform.slnx
+dotnet build Platform.slnx
+dotnet test Platform.slnx
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-Lab05.ps1
+```
+
+Скрипт створює `.env` лише якщо його немає, записує Aspire user-secrets і зупиняє попередні Compose-контейнери без видалення даних. Після першого налаштування можна виконувати `dotnet run --project Platform.AppHost`, якщо Compose зупинений. У Dashboard дочекатися Running/Healthy; database-init має завершитися з кодом 0. Публічний Gateway: http://localhost:5000. Якщо порт зайнятий, звільнити його або змінити launchSettings і порт AppHost узгоджено.
+
+**У другому PowerShell:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Lab05.ps1 -Crud
+# Після Stop reviews-api у Dashboard:
+powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Lab05.ps1 -ExpectPartial
+# Після Start reviews-api та відновлення:
+powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Lab05.ps1
+```
+
+Скрипт автоматично обирає наявне замовлення, перевіряє маршрути, CorrelationId, композит та, за -Crud, створює/змінює/видаляє тестового покупця. Окремо у Dashboard перевірити /health кожного API та Traces/Structured logs. Для одного trace виконати `curl.exe -i http://localhost:5000/api/aggregator/orders/1/full` (ID можна змінити). Для повторного використання існуючих даних ЛР 1–4: зупинити AppHost і виконати `powershell -ExecutionPolicy Bypass -File .\scripts\Start-Lab05.ps1 -ExternalCompose`. Цей режим підготує старі БД через попередні скрипти, а AppHost використає зовнішні рядки підключення. Жоден режим не видаляє volumes.
+
+### Матеріали ЛР5
+
+- [Реалізація та діаграми](docs/lab05/implementation.md)
+- [15 критеріїв](docs/lab05/acceptance-checklist.md)
+- [Підготовка до захисту / 11 питань](docs/lab05/defense.md)
+- [Фактичні перевірки](docs/lab05/test-results.md)
+- [Скриншоти — інструкція](docs/lab05/screenshots/README.md)
+- `scripts/Lab05.http` — демонстраційні запити.
+
+Git-історію містить `GameStore-Lab05.bundle` (локальний коміт у feature/lab05-microservices-platform). За потреби відновити Git у нову папку: `git clone -b feature/lab05-microservices-platform GameStore-Lab05.bundle GameStore-git`. Попередні bundle збережено. Публікація на GitHub не виконувалась.
+
+---
+
+# Попередні лабораторні роботи (збережена документація ЛР 1–4)
+
 # GameStore — лабораторні роботи №1–4
 
 ## ЛР №4 — Reviews: Clean Architecture + CQRS + MongoDB

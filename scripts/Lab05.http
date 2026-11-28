@@ -1,0 +1,21 @@
+@base = http://localhost:5000
+@orderId = 1
+@cid = lab05-demo-001
+GET {{base}}/api/orders/{{orderId}}
+X-Correlation-Id: {{cid}}
+
+###
+GET {{base}}/api/games?page=1
+X-Correlation-Id: {{cid}}
+
+###
+GET {{base}}/api/orders/games
+X-Correlation-Id: {{cid}}
+
+###
+GET {{base}}/api/reviews?page=1
+X-Correlation-Id: {{cid}}
+
+### Full order; repeat after stopping reviews-api and after restarting it
+GET {{base}}/api/aggregator/orders/{{orderId}}/full
+X-Correlation-Id: {{cid}}

@@ -3,7 +3,10 @@
     "http": {
       "commandName": "Project",
       "applicationUrl": "http://localhost:5082",
-      "launchBrowser": false
+      "launchBrowser": false,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
     }
   }
 }

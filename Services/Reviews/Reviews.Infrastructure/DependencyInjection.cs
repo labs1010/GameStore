@@ -10,12 +10,12 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         MongoMappings.Register(); services.Configure<MongoDbOptions>(config.GetSection("MongoDb"));
-        services.PostConfigure<MongoDbOptions>(o => { if (string.IsNullOrWhiteSpace(o.ConnectionString)) o.ConnectionString = config.GetConnectionString("ReviewsMongo") ?? ""; });
+        services.PostConfigure<MongoDbOptions>(o => { o.ConnectionString = config.GetConnectionString("ReviewsDb") ?? config.GetConnectionString("ReviewsMongo") ?? o.ConnectionString; });
         services.AddSingleton<MongoDbContext>();
         services.AddScoped<IReviewRepository, ReviewRepository>(); services.AddScoped<IReviewQueries, ReviewQueries>();
         services.AddScoped<IDiscussionRepository, DiscussionRepository>(); services.AddScoped<IMessageRepository, MessageRepository>();
         services.AddSingleton<IDataSeeder, DiscussionSeeder>(); services.AddSingleton<IDataSeeder, ReviewSeeder>(); services.AddSingleton<IDataSeeder, MessageSeeder>();
-        services.AddSingleton<IndexCreationService>(); services.AddHostedService<IndexCreationService>(sp => sp.GetRequiredService<IndexCreationService>()); services.AddHealthChecks().AddCheck<MongoDbHealthCheck>("mongodb");
+        services.AddSingleton<IndexCreationService>(); services.AddHostedService<IndexCreationService>(sp => sp.GetRequiredService<IndexCreationService>()); services.AddHealthChecks().AddCheck<MongoDbHealthCheck>("mongodb", timeout: TimeSpan.FromSeconds(5));
         return services;
     }
 }

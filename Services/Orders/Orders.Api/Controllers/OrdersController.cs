@@ -1,3 +1,4 @@
+using Platform.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Orders.Bll;
 using Orders.Domain;
@@ -29,7 +30,10 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(typeof(OrderDto), 201)]
     public async Task<ActionResult<OrderDto>> Create([FromBody] CreateOrderDto dto, CancellationToken ct)
     {
+        using var activity = BusinessTelemetry.Source.StartActivity("CreateOrder");
         var result = await service.CreateAsync(dto, ct);
+        activity?.SetTag("order.id", result.Id);
+        HttpContext.RequestServices.GetRequiredService<ILogger<OrdersController>>().LogInformation("Order {OrderId} created with {Status}", result.Id, result.Status);
         return CreatedAtAction(nameof(Get), new { id = result.Id }, result);
     }
 
@@ -53,7 +57,10 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(204)]
     public async Task<IActionResult> Confirm(long id, [FromBody] VersionDto dto, CancellationToken ct)
     {
+        using var activity = BusinessTelemetry.Source.StartActivity("ConfirmOrder");
+        activity?.SetTag("order.id", id);
         await service.ChangeStatusAsync(id, dto.RowVersion, OrderStatus.Submitted, ct);
+        HttpContext.RequestServices.GetRequiredService<ILogger<OrdersController>>().LogInformation("Order {OrderId} status changed to {Status}", id, OrderStatus.Submitted);
         return NoContent();
     }
 
@@ -61,7 +68,10 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(204)]
     public async Task<IActionResult> Status(long id, [FromBody] ChangeOrderStatusDto dto, CancellationToken ct)
     {
+        using var activity = BusinessTelemetry.Source.StartActivity("ChangeOrderStatus");
+        activity?.SetTag("order.id", id);
         await service.ChangeStatusAsync(id, dto.RowVersion, dto.Status!.Value, ct);
+        HttpContext.RequestServices.GetRequiredService<ILogger<OrdersController>>().LogInformation("Order {OrderId} status changed to {Status}", id, dto.Status!.Value);
         return NoContent();
     }
 

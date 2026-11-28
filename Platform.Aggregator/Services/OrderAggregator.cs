@@ -1,0 +1,50 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Platform.Aggregator.Clients;
+using Platform.Aggregator.DTOs;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
+namespace Platform.Aggregator.Services;
+public sealed class OrdersUnavailableException(Exception inner) : Exception("orders-api unavailable", inner) { }
+public sealed class OrderAggregator(OrdersClient orders, CatalogClient catalog, ReviewsClient reviews, ILogger<OrderAggregator> logger)
+{
+    private static readonly ActivitySource Source = new("GameStore.Aggregator");
+    public async Task<FullOrderDto?> GetFullOrderAsync(long id, CancellationToken ct)
+    {
+        using var span = Source.StartActivity("GetFullOrder"); span?.SetTag("order.id", id);
+        OrderDto? order;
+        try { order = await orders.GetOrderAsync(id, ct); }
+        catch (Exception ex) when (IsUpstreamFailure(ex, ct)) { logger.LogWarning("Orders unavailable: {ErrorType}", ex.GetType().Name); throw new OrdersUnavailableException(ex); }
+        if (order is null) return null;
+        if (order.Id != id || order.Items is null) throw new OrdersUnavailableException(new JsonException("Invalid order contract"));
+        var ids = order.Items.Select(x => x.GameId).Distinct().ToArray();
+        using var catalogGate = new SemaphoreSlim(4);
+        using var reviewsGate = new SemaphoreSlim(4);
+        var gameTasks = ids.Select(gameId => SafeAsync<GameDto>(async () =>
+        {
+            var game = await catalog.GetGameAsync(gameId, ct);
+            if (game is null || game.Id != gameId) return (null, $"catalog-api: game {gameId} missing or inconsistent");
+            return (game, (string?)null);
+        }, "catalog-api", gameId, catalogGate, ct)).ToArray();
+        var reviewTasks = ids.Select(gameId => SafeAsync<IReadOnlyList<ReviewDto>>(async () => ((await reviews.GetForGameAsync(gameId, ct)), (string?)null), "reviews-api", gameId, reviewsGate, ct)).ToArray();
+        await Task.WhenAll(gameTasks.Cast<Task>().Concat(reviewTasks));
+        var gameResults = await Task.WhenAll(gameTasks);
+        var reviewResults = await Task.WhenAll(reviewTasks);
+        ct.ThrowIfCancellationRequested();
+        return new FullOrderDto(order, gameResults.Where(x => x.Data is not null).Select(x => x.Data!).ToArray(),
+            reviewResults.Where(x => x.Data is not null).SelectMany(x => x.Data!).DistinctBy(x => x.Id).ToArray(),
+            gameResults.Select(x => x.Warning).Concat(reviewResults.Select(x => x.Warning)).OfType<string>().ToArray());
+    }
+    private async Task<(T? Data, string? Warning)> SafeAsync<T>(Func<Task<(T? Data, string? Warning)>> call, string service, long gameId, SemaphoreSlim gate, CancellationToken ct) where T : class
+    {
+        await gate.WaitAsync(ct);
+        try { return await call(); }
+        catch (Exception ex) when (IsUpstreamFailure(ex, ct))
+        {
+            logger.LogWarning("{Service} unavailable for game {GameId}: {ErrorType}", service, gameId, ex.GetType().Name);
+            return (null, $"{service} unavailable for game {gameId}");
+        }
+        finally { gate.Release(); }
+    }
+    private static bool IsUpstreamFailure(Exception ex, CancellationToken ct) => !ct.IsCancellationRequested && ex is HttpRequestException or OperationCanceledException or TimeoutRejectedException or BrokenCircuitException or JsonException;
+}

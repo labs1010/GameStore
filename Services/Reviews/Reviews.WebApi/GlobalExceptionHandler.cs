@@ -14,7 +14,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             MongoWriteException => 400, MongoConnectionException => 503, TimeoutException => 503, MongoException => 500, _ => 500
         };
         // Log classification, not driver exception messages, credentials or review bodies.
-        logger.Log(status >= 500 ? LogLevel.Error : LogLevel.Information, "HTTP failure {Status} {ExceptionType} {TraceId}", status, ex.GetType().Name, http.TraceIdentifier);
+        logger.Log(status >= 500 ? LogLevel.Error : LogLevel.Information, "HTTP failure {Status} {ExceptionType} {RequestId}", status, ex.GetType().Name, http.TraceIdentifier);
         ProblemDetails problem = ex is ValidationException validation ? new ValidationProblemDetails(validation.Errors.GroupBy(x => x.PropertyName).ToDictionary(g => string.IsNullOrEmpty(g.Key) ? "request" : g.Key, g => g.Select(x => x.ErrorMessage).Distinct().ToArray())) : new ProblemDetails();
         problem.Status = status;
         problem.Title = status switch { 400 => "Invalid request", 404 => "Not found", 409 => "Conflict", 503 => "Database unavailable", _ => "Internal server error" };

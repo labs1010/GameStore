@@ -1,0 +1,53 @@
+PASS 01 All projects in solution
+PASS 02 Project references resolve
+PASS 03 No dependency cycles
+PASS 04 All five API references + defaults independent
+PASS 05 Aggregator HTTP only, AppHost references all five
+PASS 06 Orders.Api middleware/defaults/health
+PASS 06 Catalog.Api middleware/defaults/health
+PASS 06 Reviews.WebApi middleware/defaults/health
+PASS 06 Platform.ApiGateway middleware/defaults/health
+PASS 06 Platform.Aggregator middleware/defaults/health
+PASS 07 DB resources, volumes, secret parameters, initialization barrier
+PASS 08 Runtime limited credentials
+PASS 09 DB initialization operations
+PASS 10 Logical cluster destinations
+PASS 11 All public routes / unique patterns
+PASS 12 Route model /api/games
+PASS 12 Route model /api/orders/games
+PASS 12 Route model /api/orders/1
+PASS 12 Route model /api/products/1
+PASS 12 Route model /api/aggregator/orders/1/full
+PASS 13 Telemetry wiring
+PASS 14 Mongo actual subscriber
+PASS 15 Aggregation static contract
+PASS 16 No missing database scripts
+PASS 17 No .env, bin or obj
+PASS 18 Prior archive files preserved
+Original files: 212; unchanged: 187; modified: 25; missing: 0
+MODIFIED GameStore/Platform.AppHost/AppHost.cs
+MODIFIED GameStore/Platform.AppHost/Platform.AppHost.csproj
+MODIFIED GameStore/README.md
+MODIFIED GameStore/Platform.slnx
+MODIFIED GameStore/Services/Orders/Orders.Api/appsettings.json
+MODIFIED GameStore/Services/Orders/Orders.Api/Orders.Api.csproj
+MODIFIED GameStore/Services/Orders/Orders.Api/DomainExceptionHandler.cs
+MODIFIED GameStore/Services/Orders/Orders.Api/Program.cs
+MODIFIED GameStore/Services/Orders/Orders.Api/Controllers/OrdersController.cs
+MODIFIED GameStore/Services/Orders/Orders.Api/Properties/launchSettings.json
+MODIFIED GameStore/Services/Reviews/Reviews.WebApi/appsettings.json
+MODIFIED GameStore/Services/Reviews/Reviews.WebApi/GlobalExceptionHandler.cs
+MODIFIED GameStore/Services/Reviews/Reviews.WebApi/appsettings.Staging.json
+MODIFIED GameStore/Services/Reviews/Reviews.WebApi/Program.cs
+MODIFIED GameStore/Services/Reviews/Reviews.WebApi/appsettings.Production.json
+MODIFIED GameStore/Services/Reviews/Reviews.WebApi/appsettings.Development.json
+MODIFIED GameStore/Services/Reviews/Reviews.WebApi/Controllers/ReviewsController.cs
+MODIFIED GameStore/Services/Reviews/Reviews.WebApi/Reviews.WebApi.csproj
+MODIFIED GameStore/Services/Reviews/Reviews.Infrastructure/Persistence/MongoDbContext.cs
+MODIFIED GameStore/Services/Reviews/Reviews.Infrastructure/Reviews.Infrastructure.csproj
+MODIFIED GameStore/Services/Reviews/Reviews.Infrastructure/DependencyInjection.cs
+MODIFIED GameStore/Services/Catalog/Catalog.Api/appsettings.json
+MODIFIED GameStore/Services/Catalog/Catalog.Api/Catalog.Api.csproj
+MODIFIED GameStore/Services/Catalog/Catalog.Api/Program.cs
+MODIFIED GameStore/Services/Catalog/Catalog.Api/Controllers/GamesController.cs
+Structural assertions: 26/26. Runtime verification NOT performed.
