@@ -1,6 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Platform.ServiceDefaults;
+using Catalog.Api.HealthChecks;
 using Catalog.Api;
 using Catalog.Bll;
 using Catalog.Dal;
@@ -12,17 +13,19 @@ var initializeOnly = args.Contains("--initialize-only");
 var builder = WebApplication.CreateBuilder(args.Where(x => x != "--initialize-only").ToArray());
 builder.AddServiceDefaults();
 // Dedicated plaintext HTTP/2 endpoint for local internal calls; REST remains HTTP/1.1.
-if (builder.Configuration.GetValue<bool>("Lab06:GrpcEndpoints", true) && builder.Environment.IsDevelopment())
+if (builder.Configuration.GetValue<bool>("Lab06:GrpcEndpoints", builder.Environment.IsDevelopment()))
     builder.WebHost.ConfigureKestrel(o => {
         o.ListenLocalhost(5083, e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1);
         o.ListenLocalhost(5183, e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2);
     });
 builder.Services.AddMemoryCache(); // dedicated size-limited application cache is registered by AddLab06Cache
-if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("redis")))
-    builder.AddRedisDistributedCache("redis", settings => settings.DisableHealthChecks = true);
-builder.AddLab06Cache();
+builder.AddOptionalRedis();
+builder.AddLab06Cache(Catalog.Bll.Caching.ServiceCache.Create);
 builder.Services.AddGrpc(o => o.Interceptors.Add<LoggingInterceptor>());
-builder.Services.AddHealthChecks().AddCheck<SqlReadiness>("sql", timeout: TimeSpan.FromSeconds(5));
+builder.Services.AddGrpcHealthChecks(o => o.Services.MapService("", r => r.Tags.Contains("database")));
+builder.Services.AddHealthChecks().AddCheck<RedisCacheHealthCheck>("redis-cache", HealthStatus.Degraded, tags: new[] { "cache", "redis", "ready" }, timeout: TimeSpan.FromSeconds(3));
+builder.Services.AddSingleton<Catalog.Api.Metrics.CatalogMetrics>();
+builder.Services.AddHealthChecks().AddCheck<SqlReadiness>("catalog-db", HealthStatus.Unhealthy, tags: new[] { "database", "sql", "ready", "startup" }, timeout: TimeSpan.FromSeconds(5));
 builder.Services.AddDbContext<AppDbContext>((sp, o) => o.UseSqlServer(sp.GetRequiredService<IConfiguration>().GetConnectionString("CatalogDb") ?? throw new InvalidOperationException("CatalogDb configuration is missing.")));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IGameService, GameService>(); builder.Services.AddScoped<IGenreService, GenreService>();
@@ -40,21 +43,5 @@ if (initializeOnly || app.Configuration.GetValue<bool>("Catalog:ApplyMigrations"
 }
 if (initializeOnly) return;
 app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseExceptionHandler(); app.UseSwagger(); app.UseSwaggerUI(); app.MapGrpcService<Catalog.Api.Grpc.CatalogGrpcService>(); app.MapControllers(); app.MapDefaultEndpoints(); app.MapCacheDiagnostics(); app.Run();
+app.UseExceptionHandler(); app.UseSwagger(); app.UseSwaggerUI(); app.MapGrpcService<Catalog.Api.Grpc.CatalogGrpcService>(); app.MapControllers(); app.MapGrpcHealthChecksService(); app.MapDefaultEndpoints(); app.MapCacheDiagnostics(); app.Run();
 public partial class Program { }
-
-public sealed class SqlReadiness(IConfiguration configuration) : IHealthCheck
-{
-    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
-    {
-        try
-        {
-            await using var connection = new SqlConnection(configuration.GetConnectionString("CatalogDb"));
-            await connection.OpenAsync(ct);
-            await using var command = new SqlCommand("SELECT TOP (1) 1 FROM dbo.Games", connection);
-            await command.ExecuteScalarAsync(ct);
-            return HealthCheckResult.Healthy();
-        }
-        catch (Exception) when (!ct.IsCancellationRequested) { return HealthCheckResult.Unhealthy("Database or schema unavailable."); }
-    }
-}

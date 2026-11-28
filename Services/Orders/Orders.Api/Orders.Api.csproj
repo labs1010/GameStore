@@ -6,6 +6,7 @@
     <ProjectReference Include="../Orders.Dal/Orders.Dal.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore.HealthChecks" Version="2.71.0" />
     <PackageReference Include="Grpc.AspNetCore" Version="2.71.0" />
     <Protobuf Include="Protos/orders.proto" GrpcServices="Server" />
   </ItemGroup>

@@ -1,10 +1,11 @@
+using Reviews.WebApi.Metrics;
 using Platform.ServiceDefaults;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Reviews.Application;
 namespace Reviews.WebApi.Controllers;
 [Route("api/reviews")]
-public sealed class ReviewsController(ISender sender) : ApiController(sender)
+public sealed class ReviewsController(ISender sender, ReviewMetrics metrics) : ApiController(sender)
 {
     [HttpGet]
     public async Task<ActionResult<PagedResult<ReviewDto>>> GetList([FromQuery] long? gameId, [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default) => Ok(await Sender.Send(new GetReviewsListQuery(gameId, search, page, pageSize), ct));
@@ -13,13 +14,13 @@ public sealed class ReviewsController(ISender sender) : ApiController(sender)
     { var result = await Sender.Send(new GetReviewByIdQuery(id), ct); Response.Headers.ETag = $"\"{result.Version}\""; return Ok(result); }
     [HttpPost]
     public async Task<ActionResult<ReviewDto>> Create(CreateReviewCommand command, CancellationToken ct)
-    { using var activity = BusinessTelemetry.Source.StartActivity("CreateReview"); activity?.SetTag("game.id", command.GameId); var result = await Sender.Send(command, ct); activity?.SetTag("review.id", result.Id); HttpContext.RequestServices.GetRequiredService<ILogger<ReviewsController>>().LogInformation("Review {ReviewId} created for {GameId}", result.Id, command.GameId); return CreatedAtAction(nameof(GetById), new { id = result.Id }, result); }
+    { using var operation=metrics.Begin("create"); using var activity = BusinessTelemetry.Source.StartActivity("CreateReview"); activity?.SetTag("game.id", command.GameId); var result = await Sender.Send(command, ct); operation.Success("created"); activity?.SetTag("review.id", result.Id); HttpContext.RequestServices.GetRequiredService<ILogger<ReviewsController>>().LogInformation("Review {ReviewId} created for {GameId}", result.Id, command.GameId); return CreatedAtAction(nameof(GetById), new { id = result.Id }, result); }
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(string id, UpdateReviewBody body, CancellationToken ct)
-    { using var activity = BusinessTelemetry.Source.StartActivity("UpdateReview"); activity?.SetTag("review.id", id); await Sender.Send(new UpdateReviewCommand(id, body.Rating, body.Text, body.ExpectedVersion), ct); HttpContext.RequestServices.GetRequiredService<ILogger<ReviewsController>>().LogInformation("Review {ReviewId} updated", id); return NoContent(); }
+    { using var operation=metrics.Begin("update"); using var activity = BusinessTelemetry.Source.StartActivity("UpdateReview"); activity?.SetTag("review.id", id); await Sender.Send(new UpdateReviewCommand(id, body.Rating, body.Text, body.ExpectedVersion), ct); operation.Success("updated"); HttpContext.RequestServices.GetRequiredService<ILogger<ReviewsController>>().LogInformation("Review {ReviewId} updated", id); return NoContent(); }
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id, [FromQuery, Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int expectedVersion, CancellationToken ct)
-    { await Sender.Send(new DeleteReviewCommand(id, expectedVersion), ct); return NoContent(); }
+    { using var operation=metrics.Begin("delete"); await Sender.Send(new DeleteReviewCommand(id, expectedVersion), ct); operation.Success("deleted"); return NoContent(); }
 }
 public sealed class UpdateReviewBody
 {

@@ -36,6 +36,7 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
         if (dto.Items.Select(i => i.GameId).Distinct().Count() != dto.Items.Count)
             throw new BusinessConflictException("Гра повторюється.");
         await work.BeginTransactionAsync(ct);
+        bool committed = false;
         try
         {
             if (await work.Customers.GetByIdAsync(dto.CustomerId, ct) is null)
@@ -49,11 +50,12 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
             }
             var result = await GetAsync(id, ct);
             await work.CommitAsync(ct);
-        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
+            committed = true;
+            if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
             log.LogInformation("Committed order {OrderId}", id);
             return result;
         }
-        catch
+        catch when (!committed)
         {
             try { await work.RollbackAsync(); log.LogWarning("Rolled back order creation"); }
             catch (Exception cleanup) { log.LogError("Rollback failed ({ErrorType})", cleanup.GetType().Name); }

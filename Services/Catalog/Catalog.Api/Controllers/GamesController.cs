@@ -1,3 +1,4 @@
+using Catalog.Api.Metrics;
 using Platform.ServiceDefaults;
 using System.ComponentModel.DataAnnotations;
 using Catalog.Bll;
@@ -8,7 +9,7 @@ namespace Catalog.Api.Controllers;
 [ProducesResponseType(typeof(ProblemDetails), 404)]
 [ProducesResponseType(typeof(ProblemDetails), 409)]
 [ProducesResponseType(typeof(ValidationProblemDetails), 400)]
-public sealed class GamesController(IGameService service) : ControllerBase
+public sealed class GamesController(IGameService service, CatalogMetrics metrics) : ControllerBase
 {
     [HttpGet, ProducesResponseType(typeof(PagedResult<GameDto>), 200)]
     public async Task<ActionResult<PagedResult<GameDto>>> List([FromQuery] GameQuery query, [FromServices] IValidator<GameQuery> validator, CancellationToken ct)
@@ -19,15 +20,15 @@ public sealed class GamesController(IGameService service) : ControllerBase
     public async Task<ActionResult<GameDetailsDto>> Details(long id, CancellationToken ct) => Ok(await service.DetailsAsync(id, ct));
     [HttpPost, ProducesResponseType(typeof(GameDto), 201)]
     public async Task<ActionResult<GameDto>> Create(CreateGameDto input, [FromServices] IValidator<CreateGameDto> validator, CancellationToken ct)
-    { await Validate(input, validator, ct); using var activity = BusinessTelemetry.Source.StartActivity("CreateGame"); var game = await service.CreateAsync(input, ct); activity?.SetTag("game.id", game.Id); HttpContext.RequestServices.GetRequiredService<ILogger<GamesController>>().LogInformation("Game {GameId} created", game.Id); return CreatedAtAction(nameof(GetById), new { id = game.Id }, game); }
+    { using var operation=metrics.Begin("create"); await Validate(input, validator, ct); using var activity = BusinessTelemetry.Source.StartActivity("CreateGame"); var game = await service.CreateAsync(input, ct); operation.Success("created"); activity?.SetTag("game.id", game.Id); HttpContext.RequestServices.GetRequiredService<ILogger<GamesController>>().LogInformation("Game {GameId} created", game.Id); return CreatedAtAction(nameof(GetById), new { id = game.Id }, game); }
     [HttpPut("{id:long}"), ProducesResponseType(typeof(GameDto), 200)]
     public async Task<ActionResult<GameDto>> Update(long id, UpdateGameDto input, [FromServices] IValidator<UpdateGameDto> validator, CancellationToken ct)
-    { await Validate(input, validator, ct); return Ok(await service.UpdateAsync(id, input, ct)); }
+    { using var operation=metrics.Begin("update"); await Validate(input, validator, ct); var game=await service.UpdateAsync(id, input, ct); operation.Success("updated"); return Ok(game); }
     [HttpPatch("{id:long}/price"), ProducesResponseType(typeof(GameDto), 200)]
     public async Task<ActionResult<GameDto>> Price(long id, ChangePriceDto input, [FromServices] IValidator<ChangePriceDto> validator, CancellationToken ct)
-    { await Validate(input, validator, ct); using var activity = BusinessTelemetry.Source.StartActivity("ChangeGamePrice"); activity?.SetTag("game.id", id); var game = await service.ChangePriceAsync(id, input, ct); HttpContext.RequestServices.GetRequiredService<ILogger<GamesController>>().LogInformation("Game {GameId} price changed to {Price}", id, game.Price); return Ok(game); }
+    { using var operation=metrics.Begin("price"); await Validate(input, validator, ct); using var activity = BusinessTelemetry.Source.StartActivity("ChangeGamePrice"); activity?.SetTag("game.id", id); var game = await service.ChangePriceAsync(id, input, ct); operation.Success("updated"); HttpContext.RequestServices.GetRequiredService<ILogger<GamesController>>().LogInformation("Game {GameId} price changed to {Price}", id, game.Price); return Ok(game); }
     [HttpDelete("{id:long}"), ProducesResponseType(204)]
-    public async Task<IActionResult> Delete(long id, CancellationToken ct) { await service.DeleteAsync(id, ct); return NoContent(); }
+    public async Task<IActionResult> Delete(long id, CancellationToken ct) { using var operation=metrics.Begin("delete"); await service.DeleteAsync(id, ct); operation.Success("deleted"); return NoContent(); }
     [HttpGet("recently-added"), ProducesResponseType(typeof(IReadOnlyList<GameDto>), 200)]
     public async Task<ActionResult<IReadOnlyList<GameDto>>> RecentlyAdded([FromQuery, Range(typeof(long), "1", "9223372036854775807")] long genreId, [FromQuery, Required] DateTime? since, CancellationToken ct)
         => Ok(await service.RecentlyAddedAsync(genreId, since!.Value.ToUniversalTime(), ct));

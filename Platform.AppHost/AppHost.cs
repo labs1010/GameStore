@@ -1,12 +1,14 @@
+using Microsoft.Extensions.Configuration;
 using Aspire.Hosting.ApplicationModel;
 var builder = DistributedApplication.CreateBuilder(args);
-var orders = builder.AddProject<Projects.Orders_Api>("orders-api").WithEndpoint("http", e => { e.Port = 5082; e.TargetPort = 5082; e.IsProxied = false; }).WithHttpEndpoint(port: 5182, targetPort: 5182, name: "grpc", isProxied: false).WithHttpHealthCheck("/health", endpointName: "http");
-var catalog = builder.AddProject<Projects.Catalog_Api>("catalog-api").WithEndpoint("http", e => { e.Port = 5083; e.TargetPort = 5083; e.IsProxied = false; }).WithHttpEndpoint(port: 5183, targetPort: 5183, name: "grpc", isProxied: false).WithHttpHealthCheck("/health", endpointName: "http").WithEnvironment("Catalog__ApplyMigrations", "false");
-var reviews = builder.AddProject<Projects.Reviews_WebApi>("reviews-api").WithEndpoint("http", e => { e.Port = 5084; e.TargetPort = 5084; e.IsProxied = false; }).WithHttpEndpoint(port: 5184, targetPort: 5184, name: "grpc", isProxied: false).WithHttpHealthCheck("/health", endpointName: "http").WithEnvironment("MongoDb__Initialize", "false").WithEnvironment("MongoDb__DatabaseName", "GameStoreReviews");
+var orders = builder.AddProject<Projects.Orders_Api>("orders-api").WithEndpoint("http", e => { e.Port = 5082; e.TargetPort = 5082; e.IsProxied = false; }).WithHttpEndpoint(port: 5182, targetPort: 5182, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http");
+var catalog = builder.AddProject<Projects.Catalog_Api>("catalog-api").WithEndpoint("http", e => { e.Port = 5083; e.TargetPort = 5083; e.IsProxied = false; }).WithHttpEndpoint(port: 5183, targetPort: 5183, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http").WithEnvironment("Catalog__ApplyMigrations", "false");
+var reviews = builder.AddProject<Projects.Reviews_WebApi>("reviews-api").WithEndpoint("http", e => { e.Port = 5084; e.TargetPort = 5084; e.IsProxied = false; }).WithHttpEndpoint(port: 5184, targetPort: 5184, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http").WithEnvironment("MongoDb__Initialize", "false").WithEnvironment("MongoDb__DatabaseName", "GameStoreReviews");
 var redis = builder.AddRedis("redis").WithDataVolume("gamestore-lab06-redis");
-orders.WithReference(redis).WaitFor(redis);
-catalog.WithReference(redis).WaitFor(redis);
-reviews.WithReference(redis).WaitFor(redis);
+orders.WithReference(redis);
+catalog.WithReference(redis);
+reviews.WithReference(redis);
+if (builder.Configuration.GetValue<bool>("Lab07:WaitForRedis")) { orders.WaitFor(redis); catalog.WaitFor(redis); reviews.WaitFor(redis); }
 var external = new[] { builder.Configuration["ConnectionStrings:OrdersDb"], builder.Configuration["ConnectionStrings:CatalogDb"], builder.Configuration["ConnectionStrings:ReviewsDb"] ?? builder.Configuration["ConnectionStrings:ReviewsMongo"] ?? builder.Configuration["MongoDb:ConnectionString"] };
 if (external.Any(s => !string.IsNullOrWhiteSpace(s)))
 {
@@ -41,14 +43,17 @@ else
     catalog.WithReference(catalogLimited).WaitFor(catalogDb).WaitForCompletion(init);
     reviews.WithReference(reviewsLimited).WaitFor(reviewsDb).WaitForCompletion(init);
 }
-var aggregator = builder.AddProject<Projects.Platform_Aggregator>("aggregator").WithHttpHealthCheck("/health")
-    .WithReference(redis).WaitFor(redis).WithReference(orders).WithReference(catalog).WithReference(reviews).WaitFor(orders).WaitFor(catalog).WaitFor(reviews);
+var aggregator = builder.AddProject<Projects.Platform_Aggregator>("aggregator").WithHttpHealthCheck("/health/ready")
+    .WithReference(redis).WithReference(orders).WithReference(catalog).WithReference(reviews).WaitFor(orders);
 builder.AddProject<Projects.Platform_ApiGateway>("gateway").WithEndpoint("http", e => e.Port = 5000).WithExternalHttpEndpoints()
-    .WithReference(orders).WithReference(catalog).WithReference(reviews).WithReference(aggregator).WaitFor(aggregator).WithHttpHealthCheck("/health");
+    .WithReference(orders).WithReference(catalog).WithReference(reviews).WithReference(aggregator).WaitFor(aggregator).WithHttpHealthCheck("/health/ready");
+foreach (var service in new[] { orders, catalog, reviews }) service.WithEnvironment("Lab06__GrpcEndpoints", "true");
 var cacheEnabled = builder.Configuration["Lab06:CacheEnabled"] ?? "true";
 orders.WithEnvironment("Lab06__CacheEnabled", cacheEnabled);
 catalog.WithEnvironment("Lab06__CacheEnabled", cacheEnabled);
 reviews.WithEnvironment("Lab06__CacheEnabled", cacheEnabled);
+reviews.WithEnvironment("Lab07__EnableFaults", builder.Configuration["Lab07:EnableFaults"] ?? "false");
 aggregator.WithEnvironment("Lab06__CacheEnabled", cacheEnabled);
 aggregator.WithEnvironment("Lab06__Transport", builder.Configuration["Lab06:Transport"] ?? "grpc");
+if (builder.Configuration.GetValue<bool>("Lab07:WaitForRedis")) aggregator.WaitFor(redis);
 builder.Build().Run();

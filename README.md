@@ -401,3 +401,31 @@ Orders перевіряє CRUD, конфлікт версій, дозволен�
 | Native не знаходить sqlcmd/mongosh або seed | Перевірте PATH і запускайте скрипти з розпакованого проєкту разом із docs та db. |
 
 **Висновок.** Три БД дозволяють змінювати актуальний каталог, зберігати історію покупок і читати відгуки зі змінною структурою. Логічний gameId пов’язує ці моделі, а політика кожного поля визначає, коли зміна в каталозі має вплинути на локальну копію.
+
+## Лабораторна робота №7 — Резильєнтність, метрики та Health Checks
+
+Реалізація в існуючій платформі GameStore. Всі шість попередніх робіт збережено. SDK 9.0.308, сервіси net8.0, Aspire 9.5.2. Стан: вихідний код і статичні перевірки; збірка/тести/контейнери не підтверджені.
+
+| Параметр | Orders | Catalog | Reviews |
+|---|---:|---:|---:|
+| HTTP Retry | 3 | 5 | 1 |
+| Delay, мс | 500 | 500 | 500 |
+| FailureRatio | 0.3 | 0.3 | 0.7 |
+| MinimumThroughput | 10 | 10 | 5 |
+| SamplingDuration, с | 30 | 30 | 30 |
+| BreakDuration, с | 15 | 15 | 15 |
+| AttemptTimeout, с | 3 | 3 | 2 |
+| TotalRequestTimeout, с | 20 | 40 | 5 |
+| gRPC MaxAttempts | 4 | 4 | 2 |
+| gRPC deadline, с | 12 | 15 | 4 |
+
+Orders обов'язковий, Catalog критичний для повноти (частковий результат можливий), Reviews необов'язковий. Для Catalog довший загальний бюджет, для Reviews швидка graceful degradation. Повтори HTTP тільки безпечних методів, gRPC тільки названих read RPC; логічний singleton breaker враховує gRPC статус. Для gRPC HTTP handler 65/70 с без повторів POST, deadline RPC обмежує загальну тривалість. Redis необов'язковий, `-WaitForRedis` повертає очікування Lab06. `-ExternalCompose` збережено.
+
+```powershell
+# У корені, окремі вікна PowerShell
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-Lab07.ps1 -EnableFaults
+powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Lab07.ps1 -RunTests
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-Lab07Resilience.ps1
+```
+
+Для експерименту потрібне замовлення з позиціями. Контрольні питання та сценарій захисту: [defense](docs/lab07/defense.md). [Реалізація](docs/lab07/implementation.md), [політики](docs/lab07/resilience-policies.md), [метрики](docs/lab07/metrics-reference.md), [критерії](docs/lab07/acceptance-checklist.md), [тести](docs/lab07/test-results.md), [експеримент](docs/lab07/resilience-results.md), [знімки](docs/lab07/screenshots/README.md). Не видаляйте volumes і бази. Секрети генеруються локально скриптом Start-Lab05.

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Grpc.Core;
+using Platform.Aggregator.Resilience;
 using Platform.Aggregator.DTOs;
 using O=GameStore.Grpc.Orders;
 using C=GameStore.Grpc.Catalog;
@@ -33,33 +34,32 @@ public static class GrpcCall
         try { var value=await action();span?.SetTag("rpc.grpc.status_code",0);return value; }
         catch(RpcException ex) { span?.SetTag("rpc.grpc.status_code",(int)ex.StatusCode);span?.SetStatus(ActivityStatusCode.Error);ct.ThrowIfCancellationRequested();throw; }
     }
-    public static DateTime Deadline()=>DateTime.UtcNow.AddSeconds(8);
 }
-public sealed class GrpcOrdersClient(O.OrdersService.OrdersServiceClient client) : IOrdersClient
+public sealed class GrpcOrdersClient(O.OrdersService.OrdersServiceClient client, GrpcResilience resilience) : IOrdersClient
 {
     public async Task<OrderDto?> GetOrderAsync(long id,CancellationToken ct)
     {
-        try { return GrpcMapping.Map(await GrpcCall.Run("gamestore.orders.v1.OrdersService","GetOrder",()=>client.GetOrderAsync(new O.GetOrderRequest { Id=id },deadline:GrpcCall.Deadline(),cancellationToken:ct).ResponseAsync,ct)); }
+        try { return GrpcMapping.Map(await GrpcCall.Run("gamestore.orders.v1.OrdersService","GetOrder",()=>resilience.Run(ClientPolicy.Orders, token=>client.GetOrderAsync(new O.GetOrderRequest { Id=id },deadline:resilience.Deadline(ClientPolicy.Orders),cancellationToken:token).ResponseAsync,ct),ct)); }
         catch(RpcException ex) when(ex.StatusCode==StatusCode.NotFound) { return null; }
     }
 }
-public sealed class GrpcCatalogClient(C.CatalogService.CatalogServiceClient client) : ICatalogClient
+public sealed class GrpcCatalogClient(C.CatalogService.CatalogServiceClient client, GrpcResilience resilience) : ICatalogClient
 {
     public async Task<GameDto?> GetGameAsync(long id,CancellationToken ct)
     {
-        try { return GrpcMapping.Map(await GrpcCall.Run("gamestore.catalog.v1.CatalogService","GetGame",()=>client.GetGameAsync(new C.GetGameRequest { Id=id },deadline:GrpcCall.Deadline(),cancellationToken:ct).ResponseAsync,ct)); }
+        try { return GrpcMapping.Map(await GrpcCall.Run("gamestore.catalog.v1.CatalogService","GetGame",()=>resilience.Run(ClientPolicy.Catalog, token=>client.GetGameAsync(new C.GetGameRequest { Id=id },deadline:resilience.Deadline(ClientPolicy.Catalog),cancellationToken:token).ResponseAsync,ct),ct)); }
         catch(RpcException ex) when(ex.StatusCode==StatusCode.NotFound) { return null; }
     }
 }
-public sealed class GrpcReviewsClient(R.ReviewsService.ReviewsServiceClient client) : IReviewsClient
+public sealed class GrpcReviewsClient(R.ReviewsService.ReviewsServiceClient client, GrpcResilience resilience) : IReviewsClient
 {
     public async Task<IReadOnlyList<ReviewDto>> GetForGameAsync(long id,CancellationToken ct)
     {
-        var list=new List<ReviewDto>(); var deadline=GrpcCall.Deadline();
+        var list=new List<ReviewDto>(); var deadline=resilience.Deadline(ClientPolicy.Reviews);
         for(int page=1;;page++)
         {
             var request=new R.GetForGamesRequest { Page=page,PageSize=100 };request.GameIds.Add(id);
-            var response=await GrpcCall.Run("gamestore.reviews.v1.ReviewsService","GetForGames",()=>client.GetForGamesAsync(request,deadline:deadline,cancellationToken:ct).ResponseAsync,ct);
+            var response=await GrpcCall.Run("gamestore.reviews.v1.ReviewsService","GetForGames",()=>resilience.Run(ClientPolicy.Reviews,token=>client.GetForGamesAsync(request,deadline:deadline,cancellationToken:token).ResponseAsync,ct),ct);
             if(response.Pages.Count!=1 || response.Pages[0] is not { } result || result.GameId!=id || result.Page!=page || result.PageSize<=0 || result.Total<0) throw new JsonException("Invalid upstream pagination");
             list.AddRange(result.Items.Where(x=>x.GameId==id).Select(GrpcMapping.Map));
             if(result.Items.Count==0 || (long)page*result.PageSize>=result.Total) return list.DistinctBy(x=>x.Id).ToArray();

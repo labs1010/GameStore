@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Configuration;
@@ -53,7 +54,7 @@ public static class Extensions
         builder.Logging.AddOpenTelemetry(o => { o.IncludeFormattedMessage = true; o.IncludeScopes = true; o.ParseStateValues = true; });
         var telemetry = builder.Services.AddOpenTelemetry()
             .ConfigureResource(r => r.AddService(builder.Environment.ApplicationName).AddAttributes(new Dictionary<string,object> { ["deployment.environment.name"] = builder.Environment.EnvironmentName }))
-            .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation().AddMeter("GameStore.Gateway", "GameStore.Cache"))
+            .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation().AddMeter("GameStore.Gateway", "GameStore.Cache").AddMeter("Polly", "Orders.Api", "Catalog.Api", "Reviews.WebApi"))
             .WithTracing(t => t.SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(ratio)))
                 .AddSource(builder.Environment.ApplicationName, "GameStore.Business", "GameStore.Aggregator", "GameStore.Cache", "GameStore.GrpcClient", "MongoDB.Driver.Core.Extensions.DiagnosticSources", "Yarp.ReverseProxy")
                 .AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddSqlClientInstrumentation());
@@ -62,15 +63,26 @@ public static class Extensions
     }
     public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        builder.Services.AddHealthChecks().AddCheck("self", () => HealthCheckResult.Healthy(), tags: new[] { "live" });
+        builder.Services.AddHealthChecks().AddCheck("self", () => HealthCheckResult.Healthy(), tags: new[] { "live", "ready", "startup" });
         return builder;
     }
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        app.MapHealthChecks("/health");
-        app.MapHealthChecks("/alive", new HealthCheckOptions { Predicate = r => r.Tags.Contains("live") });
+        foreach (var path in new[] { "/health/live", "/alive" }) app.MapHealthChecks(path, Options("live"));
+        foreach (var path in new[] { "/health/ready", "/health" }) app.MapHealthChecks(path, Options("ready"));
+        app.MapHealthChecks("/health/startup", Options("startup"));
         return app;
     }
+    public static HealthCheckOptions Options(string tag) => new()
+    {
+        Predicate = r => r.Tags.Contains(tag),
+        ResultStatusCodes = { [HealthStatus.Healthy] = 200, [HealthStatus.Degraded] = 200, [HealthStatus.Unhealthy] = 503 },
+        ResponseWriter = (context, report) => context.Response.WriteAsJsonAsync(new
+        {
+            status = report.Status.ToString(), totalDurationMs = report.TotalDuration.TotalMilliseconds,
+            checks = report.Entries.ToDictionary(e => e.Key, e => new { status = e.Value.Status.ToString(), durationMs = e.Value.Duration.TotalMilliseconds })
+        })
+    };
 }
 public sealed class ActivityEnricher : ILogEventEnricher
 {

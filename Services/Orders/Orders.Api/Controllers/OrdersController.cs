@@ -1,3 +1,4 @@
+using Orders.Api.Metrics;
 using Platform.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Orders.Bll;
@@ -10,7 +11,7 @@ namespace Orders.Api.Controllers;
 [ProducesResponseType(typeof(ValidationProblemDetails), 400)]
 [ProducesResponseType(typeof(ProblemDetails), 404)]
 [ProducesResponseType(typeof(ProblemDetails), 409)]
-public sealed class OrdersController(IOrderService service) : ControllerBase
+public sealed class OrdersController(IOrderService service, OrderMetrics metrics) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(List<OrderSummaryDto>), 200)]
@@ -30,8 +31,10 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(typeof(OrderDto), 201)]
     public async Task<ActionResult<OrderDto>> Create([FromBody] CreateOrderDto dto, CancellationToken ct)
     {
+        using var operation = metrics.Begin("create");
         using var activity = BusinessTelemetry.Source.StartActivity("CreateOrder");
         var result = await service.CreateAsync(dto, ct);
+        operation.Success("created", result.Status.ToString());
         activity?.SetTag("order.id", result.Id);
         HttpContext.RequestServices.GetRequiredService<ILogger<OrdersController>>().LogInformation("Order {OrderId} created with {Status}", result.Id, result.Status);
         return CreatedAtAction(nameof(Get), new { id = result.Id }, result);
@@ -41,7 +44,9 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(204)]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateOrderDto dto, CancellationToken ct)
     {
+        using var operation = metrics.Begin("update");
         await service.UpdateAsync(id, dto, ct);
+        operation.Success();
         return NoContent();
     }
 
@@ -49,7 +54,9 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(204)]
     public async Task<IActionResult> AddItem(long id, [FromBody] AddOrderItemDto dto, CancellationToken ct)
     {
+        using var operation = metrics.Begin("add-item");
         await service.AddItemAsync(id, dto, ct);
+        operation.Success();
         return NoContent();
     }
 
@@ -57,9 +64,11 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(204)]
     public async Task<IActionResult> Confirm(long id, [FromBody] VersionDto dto, CancellationToken ct)
     {
+        using var operation = metrics.Begin("confirm");
         using var activity = BusinessTelemetry.Source.StartActivity("ConfirmOrder");
         activity?.SetTag("order.id", id);
         await service.ChangeStatusAsync(id, dto.RowVersion, OrderStatus.Submitted, ct);
+        operation.Success("confirmed", "Submitted");
         HttpContext.RequestServices.GetRequiredService<ILogger<OrdersController>>().LogInformation("Order {OrderId} status changed to {Status}", id, OrderStatus.Submitted);
         return NoContent();
     }
@@ -68,9 +77,11 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(204)]
     public async Task<IActionResult> Status(long id, [FromBody] ChangeOrderStatusDto dto, CancellationToken ct)
     {
+        using var operation = metrics.Begin("status");
         using var activity = BusinessTelemetry.Source.StartActivity("ChangeOrderStatus");
         activity?.SetTag("order.id", id);
         await service.ChangeStatusAsync(id, dto.RowVersion, dto.Status!.Value, ct);
+        operation.Success(dto.Status.Value switch { OrderStatus.Submitted => "confirmed", OrderStatus.Completed => "completed", OrderStatus.Cancelled => "cancelled", _ => null }, dto.Status.Value.ToString());
         HttpContext.RequestServices.GetRequiredService<ILogger<OrdersController>>().LogInformation("Order {OrderId} status changed to {Status}", id, dto.Status!.Value);
         return NoContent();
     }
@@ -86,7 +97,9 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     [ProducesResponseType(204)]
     public async Task<IActionResult> Delete(long id, [FromBody] VersionDto dto, CancellationToken ct)
     {
+        using var operation = metrics.Begin("delete");
         await service.DeleteAsync(id, dto, ct);
+        operation.Success();
         return NoContent();
     }
 }

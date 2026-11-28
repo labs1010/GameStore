@@ -51,5 +51,5 @@ public sealed class OrderAggregator(IOrdersClient orders, ICatalogClient catalog
         }
         finally { gate.Release(); }
     }
-    private static bool IsUpstreamFailure(Exception ex, CancellationToken ct) => !ct.IsCancellationRequested && (ex is HttpRequestException or OperationCanceledException or TimeoutRejectedException or BrokenCircuitException or JsonException or RpcException);
+    private static bool IsUpstreamFailure(Exception ex, CancellationToken ct) => !ct.IsCancellationRequested && (ex is HttpRequestException or OperationCanceledException or TimeoutRejectedException or BrokenCircuitException || ex is RpcException rpc && (rpc.StatusCode is StatusCode.Unavailable or StatusCode.ResourceExhausted or StatusCode.DeadlineExceeded));
 }

@@ -1,6 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Platform.ServiceDefaults;
+using Orders.Api.HealthChecks;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Orders.Api;
@@ -10,17 +11,19 @@ using Orders.Dal;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 // Dedicated plaintext HTTP/2 endpoint for local internal calls; REST remains HTTP/1.1.
-if (builder.Configuration.GetValue<bool>("Lab06:GrpcEndpoints", true) && builder.Environment.IsDevelopment())
+if (builder.Configuration.GetValue<bool>("Lab06:GrpcEndpoints", builder.Environment.IsDevelopment()))
     builder.WebHost.ConfigureKestrel(o => {
         o.ListenLocalhost(5082, e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1);
         o.ListenLocalhost(5182, e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2);
     });
 builder.Services.AddMemoryCache(); // dedicated size-limited application cache is registered by AddLab06Cache
-if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("redis")))
-    builder.AddRedisDistributedCache("redis", settings => settings.DisableHealthChecks = true);
-builder.AddLab06Cache();
+builder.AddOptionalRedis();
+builder.AddLab06Cache(Orders.Bll.Caching.ServiceCache.Create);
 builder.Services.AddGrpc(o => o.Interceptors.Add<LoggingInterceptor>());
-builder.Services.AddHealthChecks().AddCheck<SqlReadiness>("sql", timeout: TimeSpan.FromSeconds(5));
+builder.Services.AddGrpcHealthChecks(o => o.Services.MapService("", r => r.Tags.Contains("database")));
+builder.Services.AddHealthChecks().AddCheck<RedisCacheHealthCheck>("redis-cache", HealthStatus.Degraded, tags: new[] { "cache", "redis", "ready" }, timeout: TimeSpan.FromSeconds(3));
+builder.Services.AddSingleton<Orders.Api.Metrics.OrderMetrics>();
+builder.Services.AddHealthChecks().AddCheck<SqlReadiness>("orders-db", HealthStatus.Unhealthy, tags: new[] { "database", "sql", "ready", "startup" }, timeout: TimeSpan.FromSeconds(5));
 builder.Services.AddScoped<IUnitOfWork>(services =>
 {
     var connection = services.GetRequiredService<IConfiguration>().GetConnectionString("OrdersDb")
@@ -51,22 +54,6 @@ app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapGrpcService<Orders.Api.Grpc.OrdersGrpcService>(); app.MapControllers();
-app.MapDefaultEndpoints(); app.MapCacheDiagnostics(); app.Run();
+app.MapGrpcHealthChecksService(); app.MapDefaultEndpoints(); app.MapCacheDiagnostics(); app.Run();
 
 public partial class Program { }
-
-public sealed class SqlReadiness(IConfiguration configuration) : IHealthCheck
-{
-    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
-    {
-        try
-        {
-            await using var connection = new SqlConnection(configuration.GetConnectionString("OrdersDb"));
-            await connection.OpenAsync(ct);
-            await using var command = new SqlCommand("SELECT TOP (1) 1 FROM dbo.Orders", connection);
-            await command.ExecuteScalarAsync(ct);
-            return HealthCheckResult.Healthy();
-        }
-        catch (Exception) when (!ct.IsCancellationRequested) { return HealthCheckResult.Unhealthy("Database or schema unavailable."); }
-    }
-}
