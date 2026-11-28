@@ -37,8 +37,8 @@ try {
     if ($localFiles.Count) { throw 'Local confidential or generated files are present. Move them outside this submission copy yourself, then retry.' }
     # Avoid printing possible secret values. This is a heuristic, not a complete security audit.
     $pattern='(-----BEGIN ([A-Z ]+ )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|^[[:space:]]*kind:[[:space:]]*Secret[[:space:]]*$)'
-    # Scan source/config, including each branch tip; skip the scanner itself and documentation examples.
-    foreach($ref in @(Git-Checked for-each-ref '--format=%(refname)' refs/heads)) {
+    # Scan source/config, including all reachable commits; skip the scanner itself and documentation examples.
+    foreach($ref in @(Git-Checked rev-list --all)) {
         & git grep -I -q -E $pattern $ref -- '*.cs' '*.json' '*.yaml' '*.yml' '*.xml' '*.config' '*.sql' '*.js' '*.sh'
         if ($LASTEXITCODE -eq 0) { throw "Potential secret in $ref. Review manually; values not printed." }
         if ($LASTEXITCODE -ne 1) { throw 'Secret scan failed.' }
