@@ -1,3 +1,0 @@
-# Результати Aspirate
-
-Справжня генерація не виконана (немає SDK, Docker та aspirate). Тут немає підроблених YAML. На машині з інструментами виконайте `scripts/Generate-Lab10Aspirate.ps1`; після перевірки додайте лише безпечні Deployments, Services, ConfigMaps та посилання на Secrets. Git дозволяє YAML, але ігнорує файли секретів і стан генератора. Перед Git перевірте вміст, зокрема Secret/secretGenerator, паролі в env і ConfigMap. Ручні маніфести з Replica Set залишаються в `deploy/k8s/` і не є результатом Aspirate. Автоматичний профіль AppHost наразі standalone; потрібна окрема перевірена конфігурація Replica Set для цього профілю.

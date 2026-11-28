@@ -1,4 +1,4 @@
-param([ValidateSet('Protocol','Cache')][string]$Mode='Protocol',[string]$BaseUrl='http://localhost:5000',[long]$OrderId=0,[ValidateRange(5,1000)][int]$Samples=30,[string]$OutputPath=(Join-Path $PSScriptRoot '../docs/lab06/benchmark-local.csv'))
+param([ValidateSet('Protocol','Cache')][string]$Mode='Protocol',[string]$BaseUrl='http://localhost:5000',[long]$OrderId=0,[ValidateRange(5,1000)][int]$Samples=30,[string]$OutputPath=(Join-Path $PSScriptRoot '../TestResults/lab06/benchmark-local.csv'))
 $ErrorActionPreference='Stop'
 if($OrderId -eq 0){$first=@(Invoke-RestMethod "$BaseUrl/api/orders")|Select-Object -First 1;if(!$first){throw 'No order';};$OrderId=$first.id}
 $path="$BaseUrl/api/aggregator/orders/$OrderId/full"
@@ -24,6 +24,8 @@ if($Mode -eq 'Protocol'){
         $rows.Add([pscustomobject]@{Mode='grpc-hot-cache';Sample=$i;Ms=(Sample $path).Ms})
     }
 }
+$outputParent=Split-Path -Parent $OutputPath
+if($outputParent){New-Item -ItemType Directory -Path $outputParent -Force|Out-Null}
 $rows|Export-Csv -Path $OutputPath -NoTypeInformation -Encoding UTF8
 $rows|Group-Object Mode|ForEach-Object{
     $values=@($_.Group.Ms|Sort-Object);$n=$values.Count;$middle=[int][Math]::Floor($n/2);$median=if($n%2){$values[$middle]}else{($values[$middle-1]+$values[$middle])/2};$p95=$values[[int][Math]::Ceiling(.95*$n)-1]

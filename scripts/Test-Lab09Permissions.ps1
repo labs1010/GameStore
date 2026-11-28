@@ -38,6 +38,8 @@ $results=foreach($entry in $spec){foreach($role in $roles){
  if(-not $note){try{$status=[int](Send $entry.m $path $tokens["$role/$($entry.r)"] $body).StatusCode}catch{if($_.Exception.Response){$status=[int]$_.Exception.Response.StatusCode}else{$note='Network or client failure'}}}
  [pscustomobject]@{Role=$role;Method=$entry.m;Endpoint=$entry.p;Expected=$expected;Actual=$status;Pass=($status -eq $expected);Note=$note}
 }}
-$results|Export-Csv "$Root/docs/lab09/permission-results.actual.csv" -NoTypeInformation -Encoding UTF8
+$outDir=Join-Path $Root 'TestResults/lab09'
+New-Item -ItemType Directory -Path $outDir -Force|Out-Null
+$results|Export-Csv "$outDir/permission-results.actual.csv" -NoTypeInformation -Encoding UTF8
 $results|Format-Table -AutoSize
 if(@($results|Where-Object {-not $_.Pass}).Count){throw 'One or more matrix cases did not pass'}

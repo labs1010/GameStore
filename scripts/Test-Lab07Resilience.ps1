@@ -1,4 +1,4 @@
-param([long]$OrderId=0,[string]$BaseUrl='http://localhost:5000',[string]$ReviewsUrl='http://localhost:5084',[int]$Count=6,[string]$OutputDir=(Join-Path $PSScriptRoot '../docs/lab07/evidence'))
+param([long]$OrderId=0,[string]$BaseUrl='http://localhost:5000',[string]$ReviewsUrl='http://localhost:5084',[int]$Count=6,[string]$OutputDir=(Join-Path $PSScriptRoot '../TestResults/lab07'))
 $ErrorActionPreference='Stop'
 if($OrderId -eq 0){$OrderId=@(Invoke-RestMethod "$BaseUrl/api/orders"|Where-Object{$_.id -gt 0})[0].id}
 if(!$OrderId){throw 'Select an order containing games'}

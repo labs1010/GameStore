@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$RepositoryUrl, [switch]$Publish, [switch]$AllBranches)
+param([string]$RepositoryUrl, [switch]$Publish, [switch]$AllBranches, [string]$BundlePath)
 $ErrorActionPreference='Stop'
 function Git-Checked {
     & git @args
@@ -9,17 +9,25 @@ if (!(Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git for Windows i
 $root=Split-Path $PSScriptRoot -Parent
 Push-Location $root
 try {
-    foreach($required in 'Platform.slnx','README.md','.gitignore','Platform.AppHost/Platform.AppHost.csproj','docs/final/official-criteria-audit-v3.md') {
+    foreach($required in 'Platform.slnx','README.md','.gitignore','Platform.AppHost/Platform.AppHost.csproj') {
         if (!(Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing $required" }
     }
     if (!(Test-Path -LiteralPath '.git')) {
-        if (!(Test-Path -LiteralPath 'GameStore-Final.bundle')) { throw 'Missing Git bundle.' }
-        Git-Checked init
-        Git-Checked bundle verify './GameStore-Final.bundle'
-        Git-Checked fetch './GameStore-Final.bundle' 'refs/heads/*:refs/heads/*'
-        # Set HEAD and populate the index only; never overwrite the unpacked working tree.
-        Git-Checked symbolic-ref HEAD refs/heads/main
-        Git-Checked read-tree HEAD
+        if (!$BundlePath -and (Test-Path -LiteralPath 'GameStore-Clean.bundle')) { $BundlePath='GameStore-Clean.bundle' }
+        if ($BundlePath) {
+            if (!(Test-Path -LiteralPath $BundlePath -PathType Leaf)) { throw 'Missing Git bundle.' }
+            $BundlePath=(Resolve-Path -LiteralPath $BundlePath).Path
+            Git-Checked init
+            Git-Checked bundle verify $BundlePath
+            Git-Checked fetch $BundlePath 'refs/heads/*:refs/heads/*'
+            Git-Checked symbolic-ref HEAD refs/heads/main
+            Git-Checked read-tree HEAD
+        } else {
+            if ($AllBranches) { throw 'To preserve historical branches, supply the optional clean Git bundle with -BundlePath.' }
+            Git-Checked init -b main
+            Git-Checked add --all
+            Git-Checked commit -m 'Import GameStore labs 1-10'
+        }
     }
     $top=Git-Checked rev-parse --show-toplevel
     if ((Resolve-Path -LiteralPath $top).Path -ne (Resolve-Path -LiteralPath $root).Path) { throw 'Not the expected repository root.' }
@@ -27,7 +35,7 @@ try {
     if ($dirty.Count) { throw 'Working tree is not clean. Review git status and commit your intended changes separately; nothing was deleted.' }
     Git-Checked diff --check
     Git-Checked diff --cached --check
-    Git-Checked merge-base --is-ancestor feature/final-submission-ready main
+    if ((Git-Checked branch --show-current) -ne 'main') { throw 'Run publication on the main branch.' }
     # Check all tracked files and branch histories; ignore local-only bundle archives.
     $paths=@(Git-Checked log --all --format= --name-only | Sort-Object -Unique)
     $forbidden='(?i)(^|/)(\.env($|\.(?!example$))|bin/|obj/|\.pulumi/|\.lab0?9/|\.lab10/|\.vs/|keys/|secrets\.json$|aspirate-secrets\.json$|aspirate-state\.json$|aspirate-settings\.json$|lab\d+-c\.html$|Pulumi\..+\.yaml$)|\.(pfx|pem|jwk|key|bundle|zip|mdf|ldf|bak)$'
