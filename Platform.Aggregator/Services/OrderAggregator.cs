@@ -14,6 +14,18 @@ public sealed class OrderAggregator(IOrdersClient orders, ICatalogClient catalog
     public Task<FullOrderDto?> GetFullOrderAsync(long id, CancellationToken ct, bool bypassCache=false)
         => cache is null ? ReadAsync(id,ct) : cache.GetOrCreateAsync<FullOrderDto>("aggregator",$"aggregator:order:{id}:full",token=>ReadAsync(id,token),ct,
             localTtl:TimeSpan.Zero,distributedTtl:TimeSpan.FromSeconds(30),cacheable:result=>result.Warnings.Count==0,bypass:bypassCache);
+    public async Task<FullOrderDto?> GetAuthorizedFullOrderAsync(long id, string partition, Func<long, bool> authorizeCustomer, CancellationToken ct)
+    {
+        // Partition is a hash of the validated bearer token, never the token itself.
+        var result = cache is null
+            ? await ReadAsync(id, ct, authorizeCustomer)
+            : await cache.GetOrCreateAsync<FullOrderDto>("aggregator", $"aggregator:order:{id}:authorized:{partition}",
+                token => ReadAsync(id, token, authorizeCustomer), ct, localTtl: TimeSpan.Zero,
+                distributedTtl: TimeSpan.FromSeconds(30), cacheable: response => response.Warnings.Count == 0);
+        // Re-evaluate ownership even on a cache hit (ownership mapping can change).
+        if (result is not null && !authorizeCustomer(result.Order.CustomerId)) throw new UnauthorizedAccessException("Order ownership denied");
+        return result;
+    }
     public async Task<FullOrderDto?> ReadAsync(long id,CancellationToken ct,Func<long,bool>? authorizeCustomer=null)
     {
         using var span = Source.StartActivity("GetFullOrder"); span?.SetTag("order.id", id);

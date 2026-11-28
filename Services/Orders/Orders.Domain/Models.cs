@@ -50,6 +50,8 @@ public class GameSnapshot
     public long GameId { get; set; }
     public string Name { get; set; } = "";
     public decimal Price { get; set; }
+    public byte[] SourceVersion { get; set; } = [];
+    public bool IsDeleted { get; set; }
 }
 
 public class OrderStatusHistory

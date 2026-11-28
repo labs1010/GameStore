@@ -10,7 +10,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         MongoMappings.Register(); services.Configure<MongoDbOptions>(config.GetSection("MongoDb"));
-        services.PostConfigure<MongoDbOptions>(o => { o.ConnectionString = config.GetConnectionString("ReviewsDb") ?? config.GetConnectionString("ReviewsMongo") ?? o.ConnectionString; });
+        services.PostConfigure<MongoDbOptions>(o => { o.ConnectionString = config.GetConnectionString("ReviewsDb") ?? config.GetConnectionString("ReviewsMongo") ?? o.ConnectionString; o.RequireTransactions = config.GetValue("Lab08:RequireMongoTransactions", o.RequireTransactions); });
         services.AddSingleton<MongoDbContext>();
         services.AddSingleton<MongoDB.Driver.IMongoClient>(sp => sp.GetRequiredService<MongoDbContext>().Client);
         services.AddScoped<IReviewRepository, ReviewRepository>(); services.AddScoped<IReviewQueries, ReviewQueries>();

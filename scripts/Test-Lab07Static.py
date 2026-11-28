@@ -26,7 +26,12 @@ check('05 Redis degradation + L1/L2 + cache bypass',has(cache,'RedisConnectionEx
 services=[('Orders','Api','Bll','OrderMetrics','orders','sql'),('Catalog','Api','Bll','CatalogMetrics','catalog','sql'),('Reviews','WebApi','Application','ReviewMetrics','reviews','mongodb')]
 for name,api,layer,metrics,prefix,db in services:
     b=f'Services/{name}/{name}.{api}';p=b+'/Program.cs';m=b+'/Metrics/'+metrics+'.cs'
-    check(f'05 {name} used service cache factory',has(p,'AddLab06Cache('+name+'.'+layer+'.Caching.ServiceCache.Create') and has(f'Services/{name}/{name}.{layer}/Caching/ServiceCache.cs','SizeLimit','IDistributedCache','CacheMetrics') and has(f'Services/{name}/{name}.{layer}/Caching/CacheKeys.cs','GetOrCreateAsync','InvalidateWithAggregatorAsync'))
+    configured=has('Platform.ServiceDefaults/Lab06Extensions.cs','AddOptions<MemoryCacheOptions>("GameStoreLocal")','SizeLimit = 10_000','TrackStatistics = true')
+    if name=='Reviews':
+        wired=has(p,'AddLab06Cache()','AddSingleton<Reviews.Application.Caching.IReviewCache, Reviews.WebApi.Caching.ReviewCache>') and has(b+'/Caching/ReviewCache.cs','GetOrCreateAsync','InvalidateWithAggregatorAsync') and has('Services/Reviews/Reviews.Application/Caching/CacheKeys.cs','IReviewCache','InvalidateAsync')
+    else:
+        wired=has(p,'AddLab06Cache('+name+'.'+layer+'.Caching.ServiceCache.Create') and has(f'Services/{name}/{name}.{layer}/Caching/ServiceCache.cs','IOptionsMonitor<MemoryCacheOptions>','GameStoreLocal','IDistributedCache','CacheMetrics') and has(f'Services/{name}/{name}.{layer}/Caching/CacheKeys.cs','GetOrCreateAsync','InvalidateWithAggregatorAsync')
+    check(f'05 {name} used size-limited service cache and actual adapter', configured and wired)
     check(f'06 {name} counter registration and usage',has(m,'IMeterFactory','CreateCounter<long>') and has(p,'AddSingleton<'+name+'.'+api+'.Metrics.'+metrics+'>') and any('metrics.Begin(' in f.read_text() for f in (root/b/'Controllers').glob('*.cs')))
     check(f'07 {name} histogram/gauge',has(m,'CreateHistogram<double>','CreateObservableGauge','Stopwatch','Interlocked','"operation"','"status"'))
     check(f'08 {name} database health registration',has(p,prefix+'-db','HealthStatus.Unhealthy','"database"','"'+db+'"','"ready"','FromSeconds(5)') and (root/b/'HealthChecks').is_dir())

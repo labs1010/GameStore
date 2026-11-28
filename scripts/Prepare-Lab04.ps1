@@ -2,6 +2,7 @@
 . "$PSScriptRoot/Common.ps1"
 Push-Location $Root
 $oldEnvironment = $env:ASPNETCORE_ENVIRONMENT
+$replicaOptions = if($env:Lab08__RequireMongoTransactions -eq "true"){"&replicaSet=rs0&directConnection=true"}else{""}
 try {
     Initialize-Secrets
     $keys = ConvertFrom-StringData (Get-Content .env -Raw)
@@ -20,7 +21,7 @@ try {
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $env:MongoDb__DatabaseName = 'GameStoreReviews'
     $env:MongoDb__Initialize = 'true'
-    $env:MongoDb__ConnectionString = "mongodb://gs_reviews_init:$($keys.REVIEWS_INIT_PASSWORD)@127.0.0.1:27017/GameStoreReviews?authSource=GameStoreReviews&maxPoolSize=50&serverSelectionTimeoutMS=5000"
+    $env:MongoDb__ConnectionString = "mongodb://gs_reviews_init:$($keys.REVIEWS_INIT_PASSWORD)@127.0.0.1:27017/GameStoreReviews?authSource=GameStoreReviews&maxPoolSize=50&serverSelectionTimeoutMS=5000$replicaOptions"
     Invoke-Checked dotnet @('run','--project','Services/Reviews/Reviews.WebApi','--no-launch-profile','--','--initialize-only')
 } finally {
     $env:ASPNETCORE_ENVIRONMENT = $oldEnvironment
@@ -28,5 +29,5 @@ try {
     $env:MongoDb__Initialize = 'false'
     Pop-Location
 }
-$env:MongoDb__ConnectionString = "mongodb://gs_reviews:$($keys.REVIEWS_PASSWORD)@127.0.0.1:27017/GameStoreReviews?authSource=GameStoreReviews&maxPoolSize=50&serverSelectionTimeoutMS=5000"
+$env:MongoDb__ConnectionString = "mongodb://gs_reviews:$($keys.REVIEWS_PASSWORD)@127.0.0.1:27017/GameStoreReviews?authSource=GameStoreReviews&maxPoolSize=50&serverSelectionTimeoutMS=5000$replicaOptions"
 Write-Host 'Reviews database prepared. Runtime uses CRUD-only account.'

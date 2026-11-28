@@ -53,10 +53,10 @@ public sealed class UnitOfWork : IUnitOfWork
         var args = new { gameId, name, price, sourceVersion, isDeleted };
         var current = await connection.ExecuteScalarAsync<byte[]?>(Cmd("SELECT SourceVersion FROM dbo.GameSnapshots WITH (UPDLOCK,HOLDLOCK) WHERE GameId=@gameId", args));
         if (current is not null && current.AsSpan().SequenceCompareTo(sourceVersion) >= 0) return "Stale";
-        if (current is null)
-            await connection.ExecuteAsync(Cmd("INSERT dbo.GameSnapshots(GameId,Name,Price,SourceVersion,IsDeleted) VALUES (@gameId,@name,@price,@sourceVersion,@isDeleted)", args));
-        else
-            await connection.ExecuteAsync(Cmd("UPDATE dbo.GameSnapshots SET Name=@name,Price=@price,SourceVersion=@sourceVersion,IsDeleted=@isDeleted WHERE GameId=@gameId", args));
+        var projection = new Orders.Domain.GameSnapshot { GameId = gameId, Name = name, Price = price, SourceVersion = sourceVersion, IsDeleted = isDeleted };
+        if (current is null) await Games.AddAsync(projection, ct);
+        else if (isDeleted) await Games.DeleteAsync(projection, ct);
+        else await Games.UpdateAsync(projection, ct);
         return "Applied";
     }
     public async ValueTask DisposeAsync()

@@ -8,7 +8,7 @@
 
 | Сутність | Призначення |
 |---|---|
-| Game | Id bigint, Name, Sku (унікальний), Price decimal(12,2), DeveloperId, PublisherId, аудит, RowVersion |
+| Game | Id bigint, Name, Sku (унікальний), Price decimal(18,2), DeveloperId, PublisherId, аудит, RowVersion |
 | GameDetail | GameId — одночасно PK/FK, Description, ReleaseDate (date) |
 | Developer, Publisher | незалежні довідники, 1:N до Games |
 | Genre | довідник жанрів |
@@ -17,7 +17,7 @@
 ERD ЛР №1 збережено в `docs/catalog-erd.*`; оновлений ERD — `docs/lab03/catalog-erd.*`. Назви/ID десяти ігор і довідників узгоджені з оригінальним seed. FK між мікросервісами немає. Фізичний склад не потрібний для цифрових ігор. Домен перевіряє ціну, назву, SKU, допустимість зміни, змінює аудит; м'яке видалення виконує UPDATE, SKU залишається зарезервованим. Зміна ціни/даних використовує RowVersion із DTO та SQL-конкурентність; видалення використовує версію щойно завантаженої сутності. SKU незмінний після створення. Колекції захищені приватними полями.
 
 ## Code First та міграції
-AppDbContext застосовує шість IEntityTypeConfiguration через ApplyConfigurationsFromAssembly. Fluent API задає довжини, decimal(12,2) (як у ЛР №1), дату, CHECK, FK, індекси, defaults та rowversion. Фільтр IsDeleted застосовано для Games та пов'язаних GameGenres. Довідники фільтруються сервісом; API їх не редагує.
+AppDbContext застосовує шість IEntityTypeConfiguration через ApplyConfigurationsFromAssembly. Fluent API задає довжини, decimal(18,2) (з розширенням у фінальному патчі), дату, CHECK, FK, індекси, defaults та rowversion. Фільтр IsDeleted застосовано для Games та пов'язаних GameGenres. Довідники фільтруються сервісом; API їх не редагує.
 
 InitialCreate написано вручну, оскільки SDK відсутній у середовищі підготовки. Це EF Migration з атрибутом Migration, Designer, окремою зафіксованою моделлю та Snapshot. SQL-файл є ручним ідемпотентним еквівалентом, не результатом dotnet-ef. Перед здачею згенеруйте справжній SQL через команду нижче. Міграцію не перевірено виконанням на SQL Server.
 

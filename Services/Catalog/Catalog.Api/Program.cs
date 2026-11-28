@@ -1,3 +1,4 @@
+using Serilog;
 using Platform.Security;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -66,5 +67,6 @@ if (initializeOnly || app.Configuration.GetValue<bool>("Catalog:ApplyMigrations"
 }
 if (initializeOnly) return;
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseSerilogRequestLogging();
 app.UseExceptionHandler(); app.UseSwagger(); app.UseSwaggerUI(o=>{o.OAuthClientId("swagger");o.OAuthUsePkce();}); app.MapGrpcService<Catalog.Api.Grpc.CatalogGrpcService>(); app.MapControllers(); app.MapGrpcHealthChecksService(); app.MapDefaultEndpoints(); if (Security.Legacy(app.Configuration)) app.MapCacheDiagnostics(); app.Run();
 public partial class Program { }

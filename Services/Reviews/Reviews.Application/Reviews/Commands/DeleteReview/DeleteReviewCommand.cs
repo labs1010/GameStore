@@ -1,5 +1,4 @@
 using MediatR;
-using Platform.Caching;
 using Reviews.Application.Caching;
 using FluentValidation;
 using Reviews.Domain;
@@ -8,7 +7,7 @@ using AutoMapper;
 namespace Reviews.Application;
 
 public sealed record DeleteReviewCommand(string Id, int ExpectedVersion) : ICommand;
-public sealed class DeleteReviewCommandHandler(IReviewRepository reviews, TwoLevelCache? cache = null) : IRequestHandler<DeleteReviewCommand>
+public sealed class DeleteReviewCommandHandler(IReviewRepository reviews, IReviewCache? cache = null) : IRequestHandler<DeleteReviewCommand>
 {
     public async Task Handle(DeleteReviewCommand cmd, CancellationToken ct) { await reviews.DeleteAsync(ObjectId.Parse(cmd.Id), cmd.ExpectedVersion, ct); if (cache is not null) await CacheKeys.InvalidateAsync(cache,"ReviewDeleted"); }
 }

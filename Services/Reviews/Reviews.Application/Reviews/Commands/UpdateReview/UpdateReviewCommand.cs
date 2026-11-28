@@ -1,5 +1,4 @@
 using MediatR;
-using Platform.Caching;
 using Reviews.Application.Caching;
 using FluentValidation;
 using Reviews.Domain;
@@ -8,7 +7,7 @@ using AutoMapper;
 namespace Reviews.Application;
 
 public sealed record UpdateReviewCommand(string Id, int Rating, string Text, int ExpectedVersion) : ICommand;
-public sealed class UpdateReviewCommandHandler(IReviewRepository reviews, TwoLevelCache? cache = null) : IRequestHandler<UpdateReviewCommand>
+public sealed class UpdateReviewCommandHandler(IReviewRepository reviews, IReviewCache? cache = null) : IRequestHandler<UpdateReviewCommand>
 {
     public async Task Handle(UpdateReviewCommand cmd, CancellationToken ct)
     {

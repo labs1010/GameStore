@@ -9,6 +9,7 @@ public sealed class MongoDbOptions
     public string ConnectionString { get; set; } = "";
     public string DatabaseName { get; set; } = "GameStoreReviews";
     public bool Initialize { get; set; } = true;
+    public bool RequireTransactions { get; set; }
 }
 public sealed class MongoDbContext
 {
@@ -18,8 +19,10 @@ public sealed class MongoDbContext
         if (string.IsNullOrWhiteSpace(options.Value.ConnectionString)) throw new InvalidOperationException("MongoDb:ConnectionString must be configured.");
         var settings = MongoClientSettings.FromConnectionString(options.Value.ConnectionString);
         settings.ClusterConfigurator = cb => cb.Subscribe(new DiagnosticsActivityEventSubscriber());
+        RequireTransactions = options.Value.RequireTransactions;
         Client = new MongoClient(settings); Database = Client.GetDatabase(options.Value.DatabaseName);
     }
+    public bool RequireTransactions { get; }
     public IMongoClient Client { get; }
     public IMongoDatabase Database { get; }
     public IMongoCollection<Review> Reviews => Database.GetCollection<Review>("reviews");

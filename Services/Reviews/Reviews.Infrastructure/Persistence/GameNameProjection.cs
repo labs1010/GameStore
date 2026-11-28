@@ -24,6 +24,7 @@ public sealed class GameNameProjection(MongoDbContext context)
                 { await Task.Delay(TimeSpan.FromMilliseconds(50 * (attempt + 1)), ct); }
             }
         }
+        if (context.RequireTransactions) throw new InvalidOperationException("Lab08 requires a MongoDB replica set or sharded cluster.");
         return await ApplyCoreAsync(eventId, gameId, name, version, deleted, null, ct);
     }
 

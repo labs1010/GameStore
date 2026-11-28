@@ -6,7 +6,4 @@
     <PackageReference Include="AutoMapper" Version="15.1.4" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="../../../Platform.Caching/Platform.Caching.csproj" />
-  </ItemGroup>
 </Project>

@@ -48,28 +48,23 @@ public sealed class OrderRepository(SqlConnection c, Func<SqlTransaction?> tx)
         });
     }
 
-    // These overloads preserve the stored-procedure rules, RowVersion and audit actor.
-    public Task<long> AddAsync(Order entity, CancellationToken ct = default) =>
-        AddAsync(entity.CustomerId, entity.CreatedBy, ct);
-    public Task UpdateAsync(Order entity, CancellationToken ct = default) =>
-        UpdateAsync(entity.Id, entity.RowVersion,
-            (entity.Details ?? throw new ValidationException("Order details are required.")).ContactEmail,
-            entity.Details.Comment, entity.UpdatedBy, ct);
-    public Task DeleteAsync(Order entity, CancellationToken ct = default) =>
-        DeleteAsync(entity.Id, entity.RowVersion, entity.UpdatedBy, ct);
+    protected override CommandDefinition Insert(Order entity, CancellationToken ct) => Command(
+        "DECLARE @OrderId bigint; EXEC dbo.usp_CreateOrder @CustomerId=@CustomerId, @Actor=@Actor, @OrderId=@OrderId OUTPUT; SELECT @OrderId;",
+        new { entity.CustomerId, Actor = entity.CreatedBy }, ct);
 
-    public async Task<long> AddAsync(long customerId, string actor, CancellationToken ct)
+    protected override CommandDefinition Change(Order entity, bool delete, CancellationToken ct)
     {
-        var args = new DynamicParameters(new { CustomerId = customerId, Actor = actor });
-        args.Add("OrderId", dbType: DbType.Int64, direction: ParameterDirection.Output);
-        await ExecuteProcedureAsync("dbo.usp_CreateOrder", args, ct);
-        return args.Get<long>("OrderId");
+        if (delete) return Command("dbo.usp_SoftDeleteOrder", new { OrderId = entity.Id, ExpectedRowVersion = entity.RowVersion, Actor = entity.UpdatedBy }, ct, CommandType.StoredProcedure);
+        var details = entity.Details ?? throw new ValidationException("Order details are required.");
+        return Command("dbo.usp_UpdateOrder", new { OrderId = entity.Id, ExpectedRowVersion = entity.RowVersion, details.ContactEmail, details.Comment, Actor = entity.UpdatedBy }, ct, CommandType.StoredProcedure);
     }
+
+    public Task<long> AddAsync(long customerId, string actor, CancellationToken ct) =>
+        AddAsync(new Order { CustomerId = customerId, CreatedBy = actor }, ct);
     public Task UpdateAsync(long id, byte[] version, string email, string? comment, string actor, CancellationToken ct) =>
-        ExecuteProcedureAsync("dbo.usp_UpdateOrder", new { OrderId = id, ExpectedRowVersion = version,
-            ContactEmail = email, Comment = comment, Actor = actor }, ct);
+        UpdateAsync(new Order { Id = id, RowVersion = version, UpdatedBy = actor, Details = new OrderDetail { ContactEmail = email, Comment = comment } }, ct);
     public Task DeleteAsync(long id, byte[] version, string actor, CancellationToken ct) =>
-        ExecuteProcedureAsync("dbo.usp_SoftDeleteOrder", new { OrderId = id, ExpectedRowVersion = version, Actor = actor }, ct);
+        DeleteAsync(new Order { Id = id, RowVersion = version, UpdatedBy = actor }, ct);
     public Task ChangeStatusAsync(long id, byte[] version, OrderStatus status, string actor, CancellationToken ct) =>
         ExecuteProcedureAsync("dbo.usp_ChangeOrderStatus", new { OrderId = id, ExpectedRowVersion = version,
             NewStatus = status.ToString(), Actor = actor }, ct);

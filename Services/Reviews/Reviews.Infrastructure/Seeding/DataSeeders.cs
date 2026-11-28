@@ -9,14 +9,22 @@ public abstract class FixtureSeeder(MongoDbContext context, string name) : IData
         using var stream = typeof(FixtureSeeder).Assembly.GetManifestResourceStream("Reviews.Fixtures.json") ?? throw new InvalidOperationException("Missing fixtures.");
         using var reader = new StreamReader(stream);
         var fixtures = BsonDocument.Parse(await reader.ReadToEndAsync(ct));
-        var writes = new List<WriteModel<BsonDocument>>();
+        var collection = context.Raw(name);
+        var documents = new List<BsonDocument>();
         foreach (var entry in fixtures[name].AsBsonArray)
         {
-            var doc = entry.AsBsonDocument; LegacyCompatibility.Normalize(doc);
-            var id = doc["_id"]; doc.Remove("_id");
-            writes.Add(new UpdateOneModel<BsonDocument>(new BsonDocument("_id", id), new BsonDocument("$setOnInsert", doc)) { IsUpsert = true });
+            var doc = entry.AsBsonDocument;
+            LegacyCompatibility.Normalize(doc);
+            if (!await collection.Find(new BsonDocument("_id", doc["_id"])).AnyAsync(ct))
+                documents.Add(doc);
         }
-        if (writes.Count > 0) await context.Raw(name).BulkWriteAsync(writes, new BulkWriteOptions { IsOrdered = true }, ct);
+        if (documents.Count == 0) return;
+        try { await collection.InsertManyAsync(documents, new InsertManyOptions { IsOrdered = false }, ct); }
+        catch (MongoBulkWriteException<BsonDocument> ex) when (ex.WriteConcernError is null && ex.WriteErrors.All(e => e.Category == ServerErrorCategory.DuplicateKey))
+        {
+            foreach (var error in ex.WriteErrors)
+                if (!await collection.Find(new BsonDocument("_id", documents[error.Index]["_id"])).AnyAsync(ct)) throw;
+        }
     }
 }
 public sealed class DiscussionSeeder(MongoDbContext context) : FixtureSeeder(context, "discussions") { }

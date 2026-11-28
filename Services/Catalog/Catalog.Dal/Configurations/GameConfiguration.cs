@@ -11,7 +11,7 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
         b.Property(x=>x.IsPublished).HasDefaultValue(true).ValueGeneratedNever();
         b.Property(x => x.Name).IsRequired().HasMaxLength(150);
         b.Property(x => x.Sku).IsRequired().HasMaxLength(50);
-        b.Property(x => x.Price).HasColumnType("decimal(12,2)");
+        b.Property(x => x.Price).HasColumnType("decimal(18,2)");
         b.HasIndex(x => x.Sku).IsUnique().HasDatabaseName("IX_Games_Sku");
         b.HasIndex(x => new { x.Name, x.Id }).HasDatabaseName("IX_Games_Name").IncludeProperties(x => x.Price).HasFilter("[IsDeleted] = 0");
         b.HasIndex(x => new { x.DeveloperId, x.Id }).HasDatabaseName("IX_Games_Developer");

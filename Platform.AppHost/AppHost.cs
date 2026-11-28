@@ -10,6 +10,7 @@ if (builder.Configuration.GetValue<bool>("Lab10:Kubernetes")) {
 var orders = builder.AddProject<Projects.Orders_Api>("orders-api").WithEndpoint("http", e => { e.Port = 5082; e.TargetPort = 5082; e.IsProxied = false; }).WithHttpEndpoint(port: 5182, targetPort: 5182, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http");
 var catalog = builder.AddProject<Projects.Catalog_Api>("catalog-api").WithEndpoint("http", e => { e.Port = 5083; e.TargetPort = 5083; e.IsProxied = false; }).WithHttpEndpoint(port: 5183, targetPort: 5183, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http").WithEnvironment("Catalog__ApplyMigrations", "false");
 var reviews = builder.AddProject<Projects.Reviews_WebApi>("reviews-api").WithEndpoint("http", e => { e.Port = 5084; e.TargetPort = 5084; e.IsProxied = false; }).WithHttpEndpoint(port: 5184, targetPort: 5184, name: "grpc", isProxied: false).WithHttpHealthCheck("/health/ready", endpointName: "http").WithEnvironment("MongoDb__Initialize", "false").WithEnvironment("MongoDb__DatabaseName", "GameStoreReviews");
+reviews.WithEnvironment("Lab08__RequireMongoTransactions", builder.Configuration.GetValue("Lab08:RequireMongoTransactions", false) ? "true" : "false");
 var messagingEnabled = builder.Configuration.GetValue("Lab08:MessagingEnabled", true);
 foreach (var service in new[] { orders, catalog, reviews }) service.WithEnvironment("Lab08__MessagingEnabled", messagingEnabled ? "true" : "false");
 if (messagingEnabled)
@@ -23,7 +24,7 @@ var redis = builder.AddRedis("redis").WithDataVolume("gamestore-lab06-redis");
 orders.WithReference(redis);
 catalog.WithReference(redis);
 reviews.WithReference(redis);
-if (builder.Configuration.GetValue<bool>("Lab07:WaitForRedis")) { orders.WaitFor(redis); catalog.WaitFor(redis); reviews.WaitFor(redis); }
+if (builder.Configuration.GetValue("Lab07:WaitForRedis", true)) { orders.WaitFor(redis); catalog.WaitFor(redis); reviews.WaitFor(redis); }
 var external = new[] { builder.Configuration["ConnectionStrings:OrdersDb"], builder.Configuration["ConnectionStrings:CatalogDb"], builder.Configuration["ConnectionStrings:ReviewsDb"] ?? builder.Configuration["ConnectionStrings:ReviewsMongo"] ?? builder.Configuration["MongoDb:ConnectionString"] };
 if (external.Any(s => !string.IsNullOrWhiteSpace(s)))
 {
@@ -60,6 +61,8 @@ else
 }
 var aggregator = builder.AddProject<Projects.Platform_Aggregator>("aggregator").WithHttpHealthCheck("/health/ready")
     .WithReference(redis).WithReference(orders).WithReference(catalog).WithReference(reviews).WaitFor(orders);
+// Wait for all three healthy services on normal startup; fault demonstrations may opt out.
+if (builder.Configuration.GetValue("Lab05:WaitForAllServices", true)) aggregator.WaitFor(catalog).WaitFor(reviews);
 var gateway = builder.AddProject<Projects.Platform_ApiGateway>("gateway").WithEndpoint("http", e => e.Port = 5000).WithHttpsEndpoint(port:5001,name:"secure").WithExternalHttpEndpoints()
     .WithReference(orders).WithReference(catalog).WithReference(reviews).WithReference(aggregator).WaitFor(aggregator).WithHttpHealthCheck("/health/ready");
 foreach (var service in new[] { orders, catalog, reviews }) service.WithEnvironment("Lab06__GrpcEndpoints", "true");
@@ -70,7 +73,7 @@ reviews.WithEnvironment("Lab06__CacheEnabled", cacheEnabled);
 reviews.WithEnvironment("Lab07__EnableFaults", builder.Configuration["Lab07:EnableFaults"] ?? "false");
 aggregator.WithEnvironment("Lab06__CacheEnabled", cacheEnabled);
 aggregator.WithEnvironment("Lab06__Transport", builder.Configuration["Lab06:Transport"] ?? "grpc");
-if (builder.Configuration.GetValue<bool>("Lab07:WaitForRedis")) aggregator.WaitFor(redis);
+if (builder.Configuration.GetValue("Lab07:WaitForRedis", true)) aggregator.WaitFor(redis);
 var mode=builder.Configuration["Authentication:Mode"]??"Keycloak";
 if(mode is not ("Identity" or "IdentityServer" or "Keycloak" or "Development"))throw new InvalidOperationException("Unknown mode");
 if(mode=="Development" && Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")!="Development")throw new InvalidOperationException("Development only");

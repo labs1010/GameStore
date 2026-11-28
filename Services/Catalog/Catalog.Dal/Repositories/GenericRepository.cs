@@ -8,7 +8,6 @@ public interface IGenericRepository<T> where T : class
     Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default);
     void Update(T entity);
     void Delete(T entity);
-    Task<int> SaveChangesAsync(CancellationToken ct = default);
 }
 public class GenericRepository<T>(AppDbContext context) : IGenericRepository<T> where T : class
 {
@@ -20,5 +19,4 @@ public class GenericRepository<T>(AppDbContext context) : IGenericRepository<T> 
     public async Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default) => await Set.AsNoTracking().ToListAsync(ct);
     public void Update(T entity) => Set.Update(entity);
     public void Delete(T entity) => Set.Remove(entity);
-    public Task<int> SaveChangesAsync(CancellationToken ct = default) => Context.SaveChangesAsync(ct);
 }

@@ -1,5 +1,4 @@
 using MediatR;
-using Platform.Caching;
 using Reviews.Application.Caching;
 using FluentValidation;
 using Reviews.Domain;
@@ -8,7 +7,7 @@ using AutoMapper;
 namespace Reviews.Application;
 
 public sealed record GetReviewsListQuery(long? GameId = null, string? Search = null, int Page = 1, int PageSize = 20) : IQuery<PagedResult<ReviewDto>>;
-public sealed class GetReviewsListQueryHandler(IReviewQueries queries, TwoLevelCache? cache = null) : IRequestHandler<GetReviewsListQuery, PagedResult<ReviewDto>>
+public sealed class GetReviewsListQueryHandler(IReviewQueries queries, IReviewCache? cache = null) : IRequestHandler<GetReviewsListQuery, PagedResult<ReviewDto>>
 {
     public async Task<PagedResult<ReviewDto>> Handle(GetReviewsListQuery q, CancellationToken ct)
     {

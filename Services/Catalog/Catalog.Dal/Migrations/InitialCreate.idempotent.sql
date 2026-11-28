@@ -155,6 +155,14 @@ CREATE INDEX IX_Games_Developer ON lab03_expected.Games (DeveloperId, Id);
 CREATE INDEX IX_Games_Publisher ON lab03_expected.Games (PublisherId, Id);
 
 CREATE INDEX IX_GameGenres_Genre ON lab03_expected.GameGenres (GenreId, GameId);
+        IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(''dbo.Games'') AND name=''Price'' AND precision=18 AND scale=2)
+        BEGIN
+            DROP INDEX IX_Games_Name ON lab03_expected.Games;
+            ALTER TABLE lab03_expected.Games DROP CONSTRAINT CK_Games_Price;
+            ALTER TABLE lab03_expected.Games ALTER COLUMN Price decimal(18,2) NOT NULL;
+            ALTER TABLE lab03_expected.Games WITH CHECK ADD CONSTRAINT CK_Games_Price CHECK (Price > 0);
+            CREATE INDEX IX_Games_Name ON lab03_expected.Games (Name, Id) INCLUDE (Price) WHERE IsDeleted = 0;
+        END;
 DECLARE @sig TABLE (Side char(1), Kind varchar(12), TableName sysname, Signature nvarchar(2000));
 INSERT @sig
 SELECT CASE WHEN s.name=''dbo'' THEN ''A'' ELSE ''E'' END, ''COLUMN'', t.name,

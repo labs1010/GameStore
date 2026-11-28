@@ -26,7 +26,10 @@ for d,a,b,r,g in services:
     check(f'08 {d} proto3 with int64 and unique field tags',contains(proto,'syntax = "proto3"','int64','csharp_namespace','service') and all(len(tags)==len(set(tags)) for tags in [re.findall(r'=\s*(\d+)\s*;',x) for x in re.findall(r'message\s+\w+\s*\{([^}]*)\}',read(proto))]))
     check(f'09 {d} server adapter',contains(f'{p}/Grpc/{d}GrpcService.cs','RpcException','ServerCallContext','CancellationToken','InvalidArgument') and contains(f'{p}/Program.cs','AddGrpc','MapGrpcService'))
     check(f'HTTP/2 {d} separate endpoints',contains(f'{p}/Program.cs',f'ListenLocalhost({r}',f'ListenLocalhost({g}','HttpProtocols.Http2','HttpProtocols.Http1') and contains(app,f'targetPort: {g}', 'name: "grpc"'))
-    check(f'04 {d} cache integration path',contains(f'Services/{d}/{b}/Caching/CacheKeys.cs','GetOrCreateAsync','InvalidateWithAggregatorAsync'))
+    if d=='Reviews':
+        check(f'04 {d} cache integration path',contains(f'Services/{d}/{b}/Caching/CacheKeys.cs','IReviewCache','ReadAsync','InvalidateAsync') and contains(f'{p}/Caching/ReviewCache.cs','IReviewCache','GetOrCreateAsync','InvalidateWithAggregatorAsync') and contains(f'{p}/Program.cs','AddSingleton<Reviews.Application.Caching.IReviewCache, Reviews.WebApi.Caching.ReviewCache>'))
+    else:
+        check(f'04 {d} cache integration path',contains(f'Services/{d}/{b}/Caching/CacheKeys.cs','GetOrCreateAsync','InvalidateWithAggregatorAsync'))
 check('03 bounded memory + eviction + per-entry size',contains(cache,'IMemoryCache','SizeLimit = 10_000','Size =','SlidingExpiration','AbsoluteExpirationRelativeToNow','CacheItemPriority','RegisterPostEvictionCallback'))
 def ordered(text, first, second):
     return first in text and second in text and text.index(first) < text.index(second)

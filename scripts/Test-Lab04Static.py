@@ -3,7 +3,7 @@ from pathlib import Path
 import json, re, xml.etree.ElementTree as ET, zipfile, sys
 root=Path(__file__).resolve().parent.parent
 reviews=root/'Services/Reviews'
-expected={'Domain':set(),'Application':{'Reviews.Domain','Platform.Caching'},'Infrastructure':{'Reviews.Domain','Reviews.Application'},'WebApi':{'Reviews.Application','Reviews.Infrastructure','Platform.ServiceDefaults','Platform.EventBus','Platform.Security'},'Tests':{'Reviews.WebApi'}}
+expected={'Domain':set(),'Application':{'Reviews.Domain'},'Infrastructure':{'Reviews.Domain','Reviews.Application'},'WebApi':{'Reviews.Application','Reviews.Infrastructure','Platform.ServiceDefaults','Platform.EventBus','Platform.Security'},'Tests':{'Reviews.WebApi'}}
 for layer, dependencies in expected.items():
     file=reviews/f'Reviews.{layer}'/f'Reviews.{layer}.csproj'
     refs=ET.parse(file).findall('.//ProjectReference')
@@ -21,7 +21,7 @@ for p in root.rglob('*.json'): json.loads(p.read_text(encoding='utf-8-sig'))
 print('PASS solution (all current projects), csproj XML and JSON parse')
 for layer in ['Domain','Application']:
     text='\n'.join(p.read_text() for p in (reviews/f'Reviews.{layer}').rglob('*.cs'))
-    assert 'IMongoCollection' not in text and 'using MongoDB.Driver' not in text
+    assert 'IMongoCollection' not in text and 'using MongoDB.Driver' not in text and 'Platform.Caching' not in text
     if layer=='Domain': assert '[Bson' not in text
 print('PASS inner layer source boundaries')
 # Verify fixture identities and links, not runtime BSON serialization.

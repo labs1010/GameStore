@@ -24,7 +24,7 @@ public sealed class Game : AuditedEntity
     public void ChangePrice(decimal price)
     {
         EnsureActive();
-        if (price <= 0 || price > 9999999999.99m || decimal.Round(price, 2) != price) throw new DomainException("Price must be positive and fit decimal(12,2).");
+        if (price <= 0 || price > 9999999999.99m || decimal.Round(price, 2) != price) throw new DomainException("Price must be positive, have at most two decimal places and fit the Orders price limit.");
         Price = price; Touch();
     }
     public void ChangeReferences(long developerId, long publisherId)

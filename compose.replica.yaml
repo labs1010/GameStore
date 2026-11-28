@@ -1,0 +1,12 @@
+# Local, authenticated one-node replica set for Lab08/09 transaction tests.
+# Use together with compose.yaml; retains the existing data and config volumes.
+services:
+  mongo:
+    entrypoint: ["/bin/bash", "/project/scripts/mongo-replica-entrypoint.sh"]
+    command: ["mongod", "--replSet", "rs0", "--keyFile", "/data/configdb/replica.key", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/project/scripts/mongo-replica-health.sh"]
+      interval: 5s
+      timeout: 8s
+      retries: 40
+      start_period: 20s

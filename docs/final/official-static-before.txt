@@ -1,0 +1,396 @@
+
+=== Check-FinalStatic.py ===
+PASS 28 project files, 63 direct package names, one declared version per package
+PASS Lab01 six stored procedures
+PASS usp_CreateOrder transaction ownership
+PASS usp_GetOrder transaction ownership
+PASS usp_UpdateOrder transaction ownership
+PASS usp_SoftDeleteOrder transaction ownership
+PASS usp_AddOrderItem transaction ownership
+PASS usp_ChangeOrderStatus transaction ownership
+PASS Order projections do not rewrite history
+PASS Lab02 mutable generic contract uses stored procedures
+PASS Lab03 publication EF model and snapshot aligned
+PASS Lab09 Pulumi role/grant model and endpoint attributes: 52/52 expected cases
+PASS Pulumi service role composites
+PASS IdP token-time role and live user scope validation
+PASS Scope split and role validator registration
+PASS Cross-replica generation lookup before L1 hit
+PASS Mongo transactional path plus standalone recovery
+Final static assertions: 17/17; HTTP matrix NOT executed.
+
+=== Test-Lab04Static.py ===
+PASS references Domain
+PASS references Application
+PASS references Infrastructure
+PASS references WebApi
+PASS references Tests
+PASS solution (all current projects), csproj XML and JSON parse
+PASS inner layer source boundaries
+PASS fixture identities, links, ratings and author uniqueness
+PASS embedded schema JSON
+
+=== Test-Lab05Static.py ===
+PASS 01 All projects in solution
+PASS 02 Project references resolve
+PASS 03 No dependency cycles
+PASS 04 All five API references + defaults independent
+PASS 05 Aggregator HTTP only, AppHost references all five
+PASS 06 Orders.Api middleware/defaults/health
+PASS 06 Catalog.Api middleware/defaults/health
+PASS 06 Reviews.WebApi middleware/defaults/health
+PASS 06 Platform.ApiGateway middleware/defaults/health
+PASS 06 Platform.Aggregator middleware/defaults/health
+PASS 07 DB resources, volumes, secret parameters, initialization barrier
+PASS 08 Runtime limited credentials
+PASS 09 DB initialization operations
+PASS 10 Logical cluster destinations
+PASS 11 All public routes / unique patterns
+PASS 12 Route model /api/games
+PASS 12 Route model /api/orders/games
+PASS 12 Route model /api/orders/1
+PASS 12 Route model /api/products/1
+PASS 12 Route model /api/aggregator/orders/1/full
+PASS 13 Telemetry wiring
+PASS 14 Mongo actual subscriber
+PASS 15 Aggregation static contract
+PASS 16 No missing database scripts
+PASS 17 No .env, bin or obj
+Structural assertions: 25/25. Runtime verification NOT performed.
+
+=== Test-Lab06Static.py ===
+PASS Project inventory (28 projects)
+PASS Project references resolve
+PASS No project cycles
+PASS JSON documents parse
+PASS 01 Redis volume + four references
+PASS 02 Orders shared Server/Client proto
+PASS 08 Orders proto3 with int64 and unique field tags
+PASS 09 Orders server adapter
+PASS HTTP/2 Orders separate endpoints
+PASS 04 Orders cache integration path
+PASS 02 Catalog shared Server/Client proto
+PASS 08 Catalog proto3 with int64 and unique field tags
+PASS 09 Catalog server adapter
+PASS HTTP/2 Catalog separate endpoints
+PASS 04 Catalog cache integration path
+PASS 02 Reviews shared Server/Client proto
+PASS 08 Reviews proto3 with int64 and unique field tags
+PASS 09 Reviews server adapter
+PASS HTTP/2 Reviews separate endpoints
+PASS 04 Reviews cache integration path
+PASS 03 bounded memory + eviction + per-entry size
+PASS 05 invalidation after commit/save/acknowledged writes
+PASS 06 distributed Redis registrations
+PASS 07 L1/L2/factory/expiry/fallback
+PASS 10 named typed clients
+PASS 11 parallelism/partial failures
+PASS 12 aggregate Redis TTL / no partial caching
+PASS 13 grpc interceptor / registration
+PASS 14 Meter / export
+PASS Lab05 gateway routes preserved
+PASS Lab05 database initialization barriers retained
+PASS Lab03 SQL command logs restored
+PASS Clean architecture domain layers not coupled to shared platform
+PASS No .env/bin/obj
+Structural checks 34/34; runtime NOT verified.
+
+=== Test-Lab07Static.py ===
+PASS Solution project inventory: 28
+PASS Project references resolve
+PASS No project-reference cycle
+PASS JSON parses
+PASS 01 Standard HTTP handler, remove before custom
+PASS 02 native gRPC retry named methods
+PASS 03 resilience + circuit state
+PASS 04 per-service policy and justification
+PASS 05 Redis degradation + L1/L2 + cache bypass
+PASS 05 Orders used service cache factory
+PASS 06 Orders counter registration and usage
+PASS 07 Orders histogram/gauge
+PASS 08 Orders database health registration
+PASS 09 Orders Redis health registration
+PASS 10 Orders standard gRPC server health
+PASS 05 Catalog used service cache factory
+PASS 06 Catalog counter registration and usage
+PASS 07 Catalog histogram/gauge
+PASS 08 Catalog database health registration
+PASS 09 Catalog Redis health registration
+PASS 10 Catalog standard gRPC server health
+PASS 05 Reviews used service cache factory
+PASS 06 Reviews counter registration and usage
+PASS 07 Reviews histogram/gauge
+PASS 08 Reviews database health registration
+PASS 09 Reviews Redis health registration
+PASS 10 Reviews standard gRPC server health
+PASS 06 OTLP Meter export configuration
+PASS 09 Redis PING and no startup hard dependency
+PASS 10 named gRPC health clients
+PASS 11 filtered probes and sanitized JSON
+PASS 12 AppHost health and DB startup barriers
+PASS Previous parallel aggregate + partial
+PASS Prior routes retained
+PASS No env, bin, obj
+Structural checks: 35/35; runtime NOT verified.
+
+=== Test-Lab08Static.py ===
+PASS All projects in solution, at least 23 Lab08 projects
+PASS Project references resolve
+PASS No dependency cycle
+PASS EventBus independent, no API refs in BLL/Application
+PASS JSON syntax
+PASS 01 Aspire broker + volume + management + refs
+PASS 02 compatible package declarations
+PASS 02 Orders client registration
+PASS 02 Catalog client registration
+PASS 02 Reviews client registration
+PASS 02 Aspire automatic health check included in ready/startup
+PASS 03 durable exchange/queues/bindings/DLX
+PASS 03 declare before publish
+PASS 04 event record types and metadata
+PASS 05 persistent JSON and publisher confirms
+PASS 06 CreateAsync save before event
+PASS 06 UpdateAsync save before event
+PASS 06 ChangePriceAsync save before event
+PASS 06 DeleteAsync save before event
+PASS 06 order status commit before publish
+PASS 07 live scoped consumer with manual ack
+PASS 07 typed dispatch
+PASS 08 Ack / Nack false
+PASS 09 SQL PK and transactional handler
+PASS 09 Mongo uniqueness and replay-safe update
+PASS 10 history retained and deleted game blocked
+PASS 10 review/discussion snapshots patch
+PASS 10 both handlers invalidate existing cache
+PASS 11 retry limit and confirmed queue-specific republish
+PASS 12 propagation and ActivitySource
+PASS 13 logs business context and elapsed
+PASS 13 actual DLQ ready count gauge not counter
+PASS Redis Aspire and graceful fallback configuration
+PASS SQL upgrade and permissions wired
+PASS Required documentation and scripts
+PASS No .env/bin/obj
+Structural checks: 36/36; compile/runtime NOT verified.
+
+=== Test-Lab09Static.py ===
+PASS Solution inventory
+PASS All references resolve
+PASS No project cycles
+PASS All JSON parsed
+PASS 01 ASP.NET Identity and separate database
+PASS 01 Migration, designer and snapshot
+PASS 02 Access/refresh lifetimes and SQL locking
+PASS 02 Cookie and CSRF
+PASS 03 Required auth endpoints
+PASS 04 Identity email/password operations
+PASS 05 User endpoints and role guards
+PASS 06 Gateway auth/users/aliases
+PASS 06 Local JWT and default secure mode
+PASS 07 Duende EF stores
+PASS 07 UI and migration tooling
+PASS 08 Three OAuth clients and scope resources
+PASS 09 scope and roles checked
+PASS 09 REST/gRPC token delivery
+PASS 10 Aspire Keycloak integration
+PASS 11 Pulumi role matrix and resource policies
+PASS 12 Pulumi clients and users
+PASS 13 permission handler parses resource and scope
+PASS 13 orders permission attributes
+PASS 13 products permission attributes
+PASS 13 payments permission attributes
+PASS Ownership and secure aggregate bypass
+PASS Matrix 52 unexecuted cases
+PASS Postman all flows and matrix requests
+PASS No actual credentials or token evidence in collection
+PASS No built artifacts or local secrets
+Structural checks: 30/30; compilation and runtime not verified.
+
+=== Check-Lab10Static.py ===
+185 static checks passed; 16 YAML files, 34 Kubernetes objects
+PASS YAML deploy/k8s/gateway-deployment.yaml
+PASS YAML deploy/k8s/catalog-api-service.yaml
+PASS YAML deploy/k8s/configmap.yaml
+PASS YAML deploy/k8s/gateway-service.yaml
+PASS YAML deploy/k8s/namespace.yaml
+PASS YAML deploy/k8s/catalog-api-deployment.yaml
+PASS YAML deploy/k8s/infrastructure/auth-api.yaml
+PASS YAML deploy/k8s/infrastructure/payments-api.yaml
+PASS YAML deploy/k8s/infrastructure/reviews-api.yaml
+PASS YAML deploy/k8s/infrastructure/sql.yaml
+PASS YAML deploy/k8s/infrastructure/redis.yaml
+PASS YAML deploy/k8s/infrastructure/messaging.yaml
+PASS YAML deploy/k8s/infrastructure/mongo.yaml
+PASS YAML deploy/k8s/infrastructure/aggregator.yaml
+PASS YAML deploy/k8s/infrastructure/database-init.yaml
+PASS YAML deploy/k8s/infrastructure/orders-api.yaml
+PASS Unique object identity
+PASS No Secret objects committed
+PASS Namespace isolation
+PASS gateway: ConfigMap ref
+PASS gateway: independent probes
+PASS gateway: non-root image
+PASS catalog-api: ClusterIP selector
+PASS catalog-api: Service targetPort
+PASS gateway: ClusterIP selector
+PASS gateway: Service targetPort
+PASS catalog-api: ConfigMap ref
+PASS catalog-api: independent probes
+PASS catalog-api: non-root image
+PASS auth-api: ConfigMap ref
+PASS auth-api: independent probes
+PASS auth-api: non-root image
+PASS auth-api: PVC ref
+PASS auth-api: ClusterIP selector
+PASS auth-api: Service targetPort
+PASS payments-api: ConfigMap ref
+PASS payments-api: independent probes
+PASS payments-api: non-root image
+PASS payments-api: ClusterIP selector
+PASS payments-api: Service targetPort
+PASS reviews-api: ConfigMap ref
+PASS reviews-api: independent probes
+PASS reviews-api: non-root image
+PASS reviews-api: ClusterIP selector
+PASS reviews-api: Service targetPort
+PASS sql: PVC ref
+PASS sql: ClusterIP selector
+PASS sql: Service targetPort
+PASS redis: PVC ref
+PASS redis: ClusterIP selector
+PASS redis: Service targetPort
+PASS messaging: PVC ref
+PASS messaging: ClusterIP selector
+PASS messaging: Service targetPort
+PASS mongo: PVC ref
+PASS mongo: ClusterIP selector
+PASS mongo: Service targetPort
+PASS aggregator: ConfigMap ref
+PASS aggregator: independent probes
+PASS aggregator: non-root image
+PASS aggregator: ClusterIP selector
+PASS aggregator: Service targetPort
+PASS orders-api: ConfigMap ref
+PASS orders-api: independent probes
+PASS orders-api: non-root image
+PASS orders-api: ClusterIP selector
+PASS orders-api: Service targetPort
+PASS catalog-api: two replicas
+PASS gateway: two replicas
+PASS Initializer Job
+PASS ProjectReference Platform.IdentityServer -> Platform.Security
+PASS ProjectReference Platform.IdentityServer -> Platform.ServiceDefaults
+PASS ProjectReference Platform.ServiceDefaults -> Platform.Caching
+PASS ProjectReference Platform.AppHost -> Orders.Api
+PASS ProjectReference Platform.AppHost -> Catalog.Api
+PASS ProjectReference Platform.AppHost -> Reviews.WebApi
+PASS ProjectReference Platform.AppHost -> Platform.ApiGateway
+PASS ProjectReference Platform.AppHost -> Platform.Aggregator
+PASS ProjectReference Platform.AppHost -> Platform.DatabaseInit
+PASS ProjectReference Platform.AppHost -> Auth.Api
+PASS ProjectReference Platform.AppHost -> Payments.Api
+PASS ProjectReference Platform.AppHost -> Platform.IdentityServer
+PASS ProjectReference Platform.Tests -> Platform.Aggregator
+PASS ProjectReference Platform.Tests -> Platform.ServiceDefaults
+PASS ProjectReference Platform.Tests -> Platform.EventBus
+PASS ProjectReference Platform.Tests -> Platform.Security
+PASS ProjectReference Platform.DatabaseInit -> Catalog.Dal
+PASS ProjectReference Platform.DatabaseInit -> Reviews.Infrastructure
+PASS ProjectReference Platform.Aggregator -> Platform.ServiceDefaults
+PASS ProjectReference Platform.Aggregator -> Platform.Security
+PASS ProjectReference Platform.ApiGateway -> Platform.ServiceDefaults
+PASS ProjectReference Platform.ApiGateway -> Platform.Security
+PASS ProjectReference Payments.Api -> Platform.Security
+PASS ProjectReference Payments.Api -> Platform.ServiceDefaults
+PASS ProjectReference Catalog.Dal -> Catalog.Domain
+PASS ProjectReference Catalog.Api -> Platform.ServiceDefaults
+PASS ProjectReference Catalog.Api -> Catalog.Bll
+PASS ProjectReference Catalog.Api -> Catalog.Dal
+PASS ProjectReference Catalog.Api -> Platform.EventBus
+PASS ProjectReference Catalog.Api -> Platform.Security
+PASS ProjectReference Catalog.Tests -> Catalog.Api
+PASS ProjectReference Catalog.Bll -> Catalog.Dal
+PASS ProjectReference Catalog.Bll -> Catalog.Domain
+PASS ProjectReference Catalog.Bll -> Platform.Caching
+PASS ProjectReference Catalog.Bll -> Platform.EventBus
+PASS ProjectReference Auth.Api -> Platform.Security
+PASS ProjectReference Auth.Api -> Platform.ServiceDefaults
+PASS ProjectReference Reviews.WebApi -> Reviews.Application
+PASS ProjectReference Reviews.WebApi -> Reviews.Infrastructure
+PASS ProjectReference Reviews.WebApi -> Platform.ServiceDefaults
+PASS ProjectReference Reviews.WebApi -> Platform.EventBus
+PASS ProjectReference Reviews.WebApi -> Platform.Security
+PASS ProjectReference Reviews.Tests -> Reviews.WebApi
+PASS ProjectReference Reviews.Infrastructure -> Reviews.Domain
+PASS ProjectReference Reviews.Infrastructure -> Reviews.Application
+PASS ProjectReference Reviews.Application -> Reviews.Domain
+PASS ProjectReference Reviews.Application -> Platform.Caching
+PASS ProjectReference Orders.Tests -> Orders.Api
+PASS ProjectReference Orders.Api -> Platform.ServiceDefaults
+PASS ProjectReference Orders.Api -> Orders.Bll
+PASS ProjectReference Orders.Api -> Orders.Dal
+PASS ProjectReference Orders.Api -> Platform.EventBus
+PASS ProjectReference Orders.Api -> Platform.Security
+PASS ProjectReference Orders.Dal -> Orders.Domain
+PASS ProjectReference Orders.Bll -> Orders.Dal
+PASS ProjectReference Orders.Bll -> Orders.Domain
+PASS ProjectReference Orders.Bll -> Platform.Caching
+PASS ProjectReference Orders.Bll -> Platform.EventBus
+PASS XML Directory.Build.props
+PASS XML Platform.slnx
+PASS JSON global.json
+PASS JSON docs/mongodb-examples.json
+PASS JSON Platform.Aggregator/appsettings.json
+PASS JSON Platform.ApiGateway/appsettings.json
+PASS JSON .config/dotnet-tools.json
+PASS JSON Platform.ApiGateway/Properties/launchSettings.json
+PASS JSON Platform.Aggregator/Properties/launchSettings.json
+PASS JSON docs/lab09/decoded-tokens/identity.example.json
+PASS JSON docs/lab09/decoded-tokens/keycloak-manager.example.json
+PASS JSON docs/lab09/decoded-tokens/client-credentials.example.json
+PASS JSON docs/lab09/postman/GameStore-Lab09.postman_environment.json
+PASS JSON docs/lab09/postman/GameStore-Lab09.postman_collection.json
+PASS JSON Platform.AppHost/Properties/launchSettings.json
+PASS JSON Services/Catalog/Catalog.Api/appsettings.Development.json
+PASS JSON Services/Catalog/Catalog.Api/appsettings.json
+PASS JSON Services/Catalog/Catalog.Api/Properties/launchSettings.json
+PASS JSON Services/Reviews/Reviews.WebApi/appsettings.Development.json
+PASS JSON Services/Reviews/Reviews.WebApi/appsettings.Production.json
+PASS JSON Services/Reviews/Reviews.WebApi/appsettings.Staging.json
+PASS JSON Services/Reviews/Reviews.WebApi/appsettings.json
+PASS JSON Services/Reviews/Reviews.WebApi/Properties/launchSettings.json
+PASS JSON Services/Orders/Orders.Api/appsettings.json
+PASS JSON Services/Orders/Orders.Api/Properties/launchSettings.json
+PASS Platform.DatabaseInit/Dockerfile: restore graph
+PASS Platform.DatabaseInit/Dockerfile: stages, runtime, USER
+PASS Platform.Aggregator/Dockerfile: restore graph
+PASS Platform.Aggregator/Dockerfile: stages, runtime, USER
+PASS Platform.ApiGateway/Dockerfile: restore graph
+PASS Platform.ApiGateway/Dockerfile: stages, runtime, USER
+PASS Services/Payments/Payments.Api/Dockerfile: restore graph
+PASS Services/Payments/Payments.Api/Dockerfile: stages, runtime, USER
+PASS Services/Catalog/Catalog.Api/Dockerfile: restore graph
+PASS Services/Catalog/Catalog.Api/Dockerfile: stages, runtime, USER
+PASS Services/Auth/Auth.Api/Dockerfile: restore graph
+PASS Services/Auth/Auth.Api/Dockerfile: stages, runtime, USER
+PASS Services/Reviews/Reviews.WebApi/Dockerfile: restore graph
+PASS Services/Reviews/Reviews.WebApi/Dockerfile: stages, runtime, USER
+PASS Services/Orders/Orders.Api/Dockerfile: restore graph
+PASS Services/Orders/Orders.Api/Dockerfile: stages, runtime, USER
+PASS Health endpoint /health/live
+PASS Health endpoint /health/ready
+PASS Health endpoint /health/startup
+PASS MapDefaultEndpoints Platform.ApiGateway/Program.cs
+PASS MapDefaultEndpoints Platform.Aggregator/Program.cs
+PASS MapDefaultEndpoints Services/Orders/Orders.Api/Program.cs
+PASS MapDefaultEndpoints Services/Reviews/Reviews.WebApi/Program.cs
+PASS MapDefaultEndpoints Services/Auth/Auth.Api/Program.cs
+PASS MapDefaultEndpoints Services/Catalog/Catalog.Api/Program.cs
+PASS MapDefaultEndpoints Services/Payments/Payments.Api/Program.cs
+PASS Orders.Api: container/local h2c
+PASS Orders.Api: gRPC DNS
+PASS Catalog.Api: container/local h2c
+PASS Catalog.Api: gRPC DNS
+PASS Reviews.WebApi: container/local h2c
+PASS Reviews.WebApi: gRPC DNS
+
+Static check scripts: 8/8 successful; not a build or runtime test.

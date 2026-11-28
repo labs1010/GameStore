@@ -47,7 +47,7 @@ IF OBJECT_ID(N'dbo.Games', N'U') IS NULL
 CREATE TABLE dbo.Games (
     Id bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
     Name nvarchar(150) NOT NULL,
-    Price decimal(12,2) NOT NULL CHECK (Price > 0),
+    Price decimal(18,2) NOT NULL CHECK (Price > 0),
     DeveloperId bigint NOT NULL REFERENCES dbo.Developers(Id),
     PublisherId bigint NOT NULL REFERENCES dbo.Publishers(Id),
     CreatedAt datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),

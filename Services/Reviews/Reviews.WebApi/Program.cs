@@ -32,7 +32,8 @@ if (builder.Configuration.GetValue<bool>("Lab06:GrpcEndpoints", builder.Environm
     });
 builder.Services.AddMemoryCache(); // dedicated size-limited application cache is registered by AddLab06Cache
 builder.AddOptionalRedis();
-builder.AddLab06Cache(Reviews.Application.Caching.ServiceCache.Create);
+builder.AddLab06Cache();
+builder.Services.AddSingleton<Reviews.Application.Caching.IReviewCache, Reviews.WebApi.Caching.ReviewCache>();
 builder.Services.AddGrpc(o => o.Interceptors.Add<LoggingInterceptor>());
 builder.Services.AddGrpcHealthChecks(o => o.Services.MapService("", r => r.Tags.Contains("database")));
 builder.Services.AddHealthChecks().AddCheck<RedisCacheHealthCheck>("redis-cache", HealthStatus.Degraded, tags: new[] { "cache", "redis", "ready" }, timeout: TimeSpan.FromSeconds(3));
