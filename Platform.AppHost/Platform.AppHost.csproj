@@ -11,5 +11,6 @@
     <PackageReference Include="Aspire.Hosting.SqlServer" Version="9.5.2" />
     <ProjectReference Include="../Services/Orders/Orders.Api/Orders.Api.csproj" />
     <ProjectReference Include="../Services/Catalog/Catalog.Api/Catalog.Api.csproj" />
+    <ProjectReference Include="../Services/Reviews/Reviews.WebApi/Reviews.WebApi.csproj" />
   </ItemGroup>
 </Project>

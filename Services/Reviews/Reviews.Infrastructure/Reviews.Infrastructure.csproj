@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Reviews.Domain/Reviews.Domain.csproj" />
+    <ProjectReference Include="../Reviews.Application/Reviews.Application.csproj" />
+    <PackageReference Include="MongoDB.Driver" Version="3.4.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="8.0.0" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="../../../docs/mongodb-examples.json" LogicalName="Reviews.Fixtures.json" />
+  </ItemGroup>
+</Project>

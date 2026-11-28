@@ -1,0 +1,35 @@
+@base = http://localhost:5084
+@id = REPLACE_WITH_CREATED_ID
+GET {{base}}/health
+###
+GET {{base}}/api/reviews?gameId=1&page=1&pageSize=1
+###
+GET {{base}}/api/reviews?search=тактика
+###
+GET {{base}}/api/reviews/000000000000000000000003
+### Invalid rating: 400 before handler
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"gameId":1,"gameName":"Ashen Vale","authorId":"demo-user","authorName":"Demo","rating":10,"text":"Test"}
+### Create: 201; replace @id with response id before modifying
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"gameId":1,"gameName":"Ashen Vale","authorId":"demo-user","authorName":"Demo","rating":5,"text":"Test"}
+### Repeat POST: 409
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"gameId":1,"gameName":"Ashen Vale","authorId":"demo-user","authorName":"Demo","rating":5,"text":"Test"}
+### Use newly created id; repeat PUT to demonstrate stale version 409
+PUT {{base}}/api/reviews/{{id}}
+Content-Type: application/json
+
+{"rating":4,"text":"Updated","expectedVersion":0}
+### Delete only newly created demo review, using actual current version
+DELETE {{base}}/api/reviews/{{id}}?expectedVersion=1
+###
+GET {{base}}/api/discussions/000000000000000000000001
+###
+GET {{base}}/api/messages/000000000000000000000007

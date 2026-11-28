@@ -35,4 +35,16 @@ else
     var limited = ReferenceExpression.Create($"Server={endpoint.Property(EndpointProperty.Host)},{endpoint.Property(EndpointProperty.Port)};Database=GameStoreOrders;User ID=gs_orders;Password={password};Encrypt=True;TrustServerCertificate=True;Connect Timeout=15");
     api.WithEnvironment("ConnectionStrings__OrdersDb", limited).WaitForCompletion(setup);
 }
+// MongoDB is the existing Compose resource, not another Aspire-owned database/volume.
+// Pass MongoDb__ConnectionString from Start-Platform-Lab04.ps1 (external DB resource).
+var reviewsConnection = builder.Configuration["ConnectionStrings:ReviewsMongo"] ?? builder.Configuration["MongoDb:ConnectionString"];
+if (!string.IsNullOrWhiteSpace(reviewsConnection))
+{
+    builder.Configuration["ConnectionStrings:ReviewsMongo"] = reviewsConnection;
+    var mongo = builder.AddConnectionString("ReviewsMongo");
+    builder.AddProject<Projects.Reviews_WebApi>("reviews-api")
+        .WithReference(mongo)
+        .WithEnvironment("MongoDb__DatabaseName", "GameStoreReviews")
+        .WithEnvironment("MongoDb__Initialize", "false");
+}
 builder.Build().Run();

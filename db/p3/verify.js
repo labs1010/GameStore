@@ -35,7 +35,7 @@
   assert(store.messages.getIndexes().some(i => i.name === "messages_thread_date"));
   const id = new ObjectId();
   try {
-    const doc = { ...sample, _id: id, text: "QA" };
+    const doc = { ...sample, _id: id, text: "QA", author: { alias: "QA-" + id, userId: "qa:" + id, displayName: "QA" } };
     reviews.insertOne(doc);
     assert.equal("QA", reviews.findOne({ _id: id }).text);
     assert.equal(1, reviews.updateOne({ _id: id }, { $set: { text: "QA2" } }).modifiedCount);

@@ -1,3 +1,50 @@
+# GameStore — лабораторні роботи №1–4
+
+## ЛР №4 — Reviews: Clean Architecture + CQRS + MongoDB
+
+Реалізація: [опис](docs/lab04/implementation.md), [14 критеріїв](docs/lab04/acceptance-checklist.md), [захист і 10 контрольних питань](docs/lab04/defense.md), [фактичні перевірки](docs/lab04/test-results.md), [скриншоти](docs/lab04/screenshots/README.md).
+
+```text
+Reviews.WebApi → Reviews.Application → Reviews.Domain
+       ↓                ↑                    ↑
+       └────── Reviews.Infrastructure ──────┘ → MongoDB
+```
+
+### Швидкий запуск тільки Reviews (PowerShell, Windows)
+
+Потрібні .NET SDK 9.0.308 або сумісний patch .NET 9.0.3xx, .NET 8 runtime/targeting pack, Docker Desktop з Compose. Запускайте з кореня GameStore. Якщо вже існують томи попередніх лабораторних, використайте **той самий локальний `.env`**, інакше старі паролі не збігатимуться. Не запускайте `docker compose down -v`.
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\Start-Lab04.ps1
+```
+
+Скрипт запускає лише MongoDB, готує схему, індекси й seed, запускає API з обмеженим CRUD-логіном. Swagger: http://localhost:5084/swagger; health: http://localhost:5084/health.
+
+У другому PowerShell з того ж кореня:
+
+```powershell
+.\scripts\Verify-Lab04.ps1
+```
+
+Для повної перевірки збірки та тестів:
+
+```powershell
+dotnet --info
+dotnet restore Platform.slnx
+dotnet build Platform.slnx --no-restore
+dotnet test Platform.slnx --no-build
+.\scripts\Test-Lab04Mongo.ps1
+```
+
+Інтеграційний тест створює ізольовану випадкову тестову БД та видаляє лише її. Якщо змінна `GAMESTORE_REVIEWS_TEST_URI` відсутня, цей тест пропускається, а не позначається як успішний. Для спільного запуску трьох API в Aspire: `.\scripts\Start-Platform-Lab04.ps1` (також SQL Server, може потребувати більше дискового простору). Існуючий Compose volume MongoDB пере використовується. Якщо Docker недоступний, налаштуйте локальний MongoDB URI з правами init, запустіть `dotnet run --project Services/Reviews/Reviews.WebApi --no-launch-profile -- --initialize-only`, після чого вкажіть CRUD URI та `MongoDb__Initialize=false`.
+
+Для AutoMapper 15 за наявності правомірного ключа Lucky Penny передайте локально `$env:LuckyPenny__LicenseKey`. Ключі не включено. MediatR 12.4.1 не використовує механізм ключа MediatR 13. Не публікуйте `.env`.
+
+---
+
+## Збережена документація ЛР №1–3
+
 # GameStore · Лабораторна робота №3
 
 **Тема:** ASP.NET. Тришарова архітектура на базі Entity Framework Core. Catalog реалізує каталог цифрових ігор на SQL Server; Orders (ADO.NET/Dapper) та Reviews (MongoDB) з ЛР №1–2 збережені. Див. [реалізацію](docs/lab03/implementation.md), [14 критеріїв](docs/lab03/acceptance-checklist.md), [захист](docs/lab03/defense.md), [фактичні перевірки](docs/lab03/test-results.md) та [скриншоти](docs/lab03/screenshots/README.md).
