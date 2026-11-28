@@ -7,7 +7,9 @@ namespace Platform.IdentityServer.Data;
 public static class Seeder {
  public static async Task Initialize(IServiceProvider sp,IConfiguration c){
   var app=sp.GetRequiredService<ApplicationDbContext>();var config=sp.GetRequiredService<ConfigurationDbContext>();var grants=sp.GetRequiredService<PersistedGrantDbContext>();
-  foreach(var db in new DbContext[]{app,config,grants}){if(!db.Database.GetMigrations().Any())throw new InvalidOperationException("Generate EF migrations first");await db.Database.MigrateAsync();}
+  var contexts = new DbContext[]{app,config,grants};
+  foreach(var db in contexts) if(!db.Database.GetMigrations().Any()) throw new InvalidOperationException($"Missing EF migrations for {db.GetType().Name}. Run Initialize-Lab09Migrations.ps1 before startup.");
+  foreach(var db in contexts) await db.Database.MigrateAsync();
   foreach(var resource in OAuthConfig.ApiResources){
    var existing=await config.ApiResources.Include(x=>x.Scopes).SingleOrDefaultAsync(x=>x.Name==resource.Name);
    if(existing is null)config.ApiResources.Add(resource.ToEntity());

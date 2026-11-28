@@ -6,8 +6,10 @@ public sealed class Review : BaseEntity
     public long GameId { get; private set; }
     public string GameName { get; private set; } = null!;
     public Author Author { get; private set; } = null!;
-    public int Rating { get; private set; }
-    public string Text { get; private set; } = null!;
+    private ReviewRating _rating = null!;
+    public int Rating { get => _rating.Value; private set => _rating = new ReviewRating(value); }
+    private ReviewText _text = null!;
+    public string Text { get => _text.Value; private set => _text = new ReviewText(value); }
     public IReadOnlyList<Comment> Comments => _comments.AsReadOnly();
     public ObjectId? DiscussionId { get; private set; }
     private string[]? _screenshots;
@@ -17,13 +19,13 @@ public sealed class Review : BaseEntity
     public Review(long gameId, string gameName, Author author, int rating, string text)
     {
         GameId = Guard.Game(gameId); GameName = Guard.Text(gameName, 200, nameof(gameName)); Author = Guard.Author(author);
-        Rating = new ReviewRating(rating).Value; Text = new ReviewText(text).Value;
+        _rating = new ReviewRating(rating); _text = new ReviewText(text);
     }
     public void SetProjectedGameName(string name) => GameName = Guard.Text(name, 200, nameof(name));
     public void Edit(int rating, string text)
     {
         var checkedRating = new ReviewRating(rating); var checkedText = new ReviewText(text);
-        Rating = checkedRating.Value; Text = checkedText.Value; Touch();
+        _rating = checkedRating; _text = checkedText; Touch();
     }
     public void AddComment(Author author, string text)
     {
@@ -34,7 +36,8 @@ public sealed class Review : BaseEntity
 public sealed class Comment
 {
     public Author Author { get; }
-    public string Text { get; }
+    private readonly ReviewText _text;
+    public string Text => _text.Value;
     public DateTime CreatedAt { get; }
-    public Comment(Author author, string text, DateTime createdAt) { Author = Guard.Author(author); Text = new ReviewText(text).Value; CreatedAt = createdAt; }
+    public Comment(Author author, string text, DateTime createdAt) { Author = Guard.Author(author); _text = new ReviewText(text); CreatedAt = createdAt; }
 }

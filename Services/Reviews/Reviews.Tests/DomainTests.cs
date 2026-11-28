@@ -32,7 +32,14 @@ public class DomainTests
         var raw = new BsonDocument { {"_id",id},{"gameId",new BsonInt64(1)},{"gameName","Game"},{"author",new BsonDocument("alias","Lynx")},{"rating",5},{"text","Old"},{"createdAt",new BsonDateTime(DateTime.UtcNow)},{"comments",new BsonArray { new BsonDocument { {"author",new BsonDocument("alias","Nova")},{"text","Hi"},{"createdAt",new BsonDateTime(DateTime.UtcNow)} } } },{"screenshots",new BsonArray { "old.png" }},{"extra","keep"} };
         var review = BsonSerializer.Deserialize<Review>(raw); Assert.Equal(id,review.Id); Assert.Equal(0,review.Version); Assert.Equal("legacy:Lynx",review.Author.UserId); Assert.Equal("legacy:Nova",review.Comments[0].Author.UserId);
         var encoded = review.ToBsonDocument(); Assert.Equal(BsonType.Int64,encoded["gameId"].BsonType); Assert.True(encoded.Contains("comments")); Assert.False(encoded.Contains("_comments")); Assert.Equal("old.png",encoded["screenshots"][0].AsString);
-        Assert.Equal(review.Author,BsonSerializer.Deserialize<Review>(encoded).Author);
+        Assert.Equal(BsonType.Int32, encoded["rating"].BsonType);
+        Assert.Equal(BsonType.String, encoded["text"].BsonType);
+        Assert.Equal(BsonType.String, encoded["comments"][0]["text"].BsonType);
+        Assert.False(encoded.Contains("_rating")); Assert.False(encoded.Contains("_text"));
+        var roundTrip = BsonSerializer.Deserialize<Review>(encoded);
+        Assert.Equal(review.Author,roundTrip.Author); Assert.Equal(5, roundTrip.Rating);
+        Assert.Equal("Old", roundTrip.Text); Assert.Equal("Hi", roundTrip.Comments[0].Text);
+        roundTrip.Edit(3,"New"); Assert.Equal(3,roundTrip.ToBsonDocument()["rating"].AsInt32);
     }
     [Fact] public void LegacyNormalizationRetainsFieldsAndIsIdempotent()
     {

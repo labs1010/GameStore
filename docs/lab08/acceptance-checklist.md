@@ -12,7 +12,7 @@
 |6|Після збереження|Catalog.Bll/GameService.cs — Create/Update/ChangePrice/Delete; Orders.Bll/OrderService.cs — ChangeStatusAsync|Код; без outbox (опційно)|
 |7|BackgroundService, manual ack|Platform.EventBus/Consumers/CatalogEventsConsumer.cs — ExecuteAsync; API IntegrationEvents, Program.cs|Код|
 |8|Ack/Nack|CatalogEventsConsumer.OnMessageAsync|Код|
-|9|Idempotency|Orders.Api/IntegrationEvents/GameProjectionHandler.cs, Orders.Dal/UnitOfWork.cs, db/p1/lab08-events.sql; Reviews.WebApi/IntegrationEvents, GameNameProjection.cs, processedEvents|Частково: SQL атомарний за задумом, Mongo standalone без спільної транзакції|
+|9|Idempotency|Orders.Api/IntegrationEvents/GameProjectionHandler.cs, Orders.Dal/UnitOfWork.cs, db/p1/lab08-events.sql; Reviews.WebApi/IntegrationEvents, GameNameProjection.cs, processedEvents|Частково: SQL і Mongo Replica Set мають транзакційну реалізацію; стандартний Lab08 запуск вимагає Replica Set; live не підтверджено, Aspirate standalone|
 |10|Реплікація|Обидва GameProjectionHandler, UnitOfWork.ApplyGameSnapshotAsync, GameNameProjection.ApplyAsync|Код|
 |11|Retry count/max|CatalogEventsConsumer, RetryPolicy.MaxRetries, confirm before Ack|Код|
 |12|Trace|Tracing/TracePropagation.cs, publisher/consumer ActivitySource, ServiceDefaults.Extensions|Код|

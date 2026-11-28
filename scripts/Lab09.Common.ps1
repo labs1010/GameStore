@@ -14,7 +14,7 @@ function Get-Lab09Secrets {
 function Read-Token([string]$Prompt){$secure=Read-Host $Prompt -AsSecureString;$ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure);try{[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)}finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)}}
 function Decode-Token([string]$Token){$part=$Token.Split('.')[1].Replace('-','+').Replace('_','/');$part+='='*((4-$part.Length%4)%4);[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($part))|ConvertFrom-Json}
 function Get-Rpt([string]$AccessToken,[string]$Resource){
-  Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/realms/DevRealmDrivers/protocol/openid-connect/token' -Headers @{Authorization="Bearer $AccessToken"} -Body @{grant_type='urn:ietf:params:oauth:grant-type:uma-ticket';audience=$Resource}
+  Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/realms/DevRealmDrivers/protocol/openid-connect/token' -Headers @{Authorization="Bearer $AccessToken"} -Body @{grant_type='urn:ietf:params:oauth:grant-type:uma-ticket';audience=$Resource;response_include_resource_name='true'}
 }
 function Set-Lab09Owner([string]$Token,[long]$CustomerId){
  $claims=Decode-Token $Token

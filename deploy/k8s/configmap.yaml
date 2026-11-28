@@ -40,6 +40,7 @@ data:
   Lab10__HttpPort: '8080'
   Lab10__GrpcPort: '8081'
   Catalog__ApplyMigrations: 'false'
+  Lab08__RequireMongoTransactions: 'true'
   MongoDb__Initialize: 'false'
   MongoDb__DatabaseName: GameStoreReviews
   ConnectionStrings__redis: redis:6379

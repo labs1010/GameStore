@@ -28,12 +28,12 @@ Ensure-Secret 'mongo-secrets' @{'mongo-admin'=$v['mongo-admin']}
 Ensure-Secret 'rabbit-secrets' @{'rabbit-password'=$v['rabbit-password']}
 Ensure-Secret 'initializer-secrets' @{
  'ConnectionStrings__OrdersAdmin'=(Sql 'GameStoreOrders' 'sa' $v['sql-admin']); 'ConnectionStrings__CatalogAdmin'=(Sql 'GameStoreCatalog' 'sa' $v['sql-admin']);
- 'ConnectionStrings__ReviewsAdmin'="mongodb://root:$($v['mongo-admin'])@mongo:27017/GameStoreReviews?authSource=admin&serverSelectionTimeoutMS=5000";
+ 'ConnectionStrings__ReviewsAdmin'="mongodb://root:$($v['mongo-admin'])@mongo:27017/GameStoreReviews?authSource=admin&serverSelectionTimeoutMS=5000&replicaSet=rs0&directConnection=true";
  'OrdersPassword'=$v['orders-password'];'CatalogPassword'=$v['catalog-password'];'ReviewsPassword'=$v['reviews-password'];'AuthPassword'=$v['auth-password']
 }
 Ensure-Secret 'catalog-secrets' @{'ConnectionStrings__CatalogDb'=(Sql 'GameStoreCatalog' 'gs_catalog' $v['catalog-password']);'ConnectionStrings__messaging'=$rabbit;'Jwt__SecretKey'=$v['jwt']}
 Ensure-Secret 'orders-secrets' @{'ConnectionStrings__OrdersDb'=(Sql 'GameStoreOrders' 'gs_orders' $v['orders-password']);'ConnectionStrings__messaging'=$rabbit;'Jwt__SecretKey'=$v['jwt']}
-Ensure-Secret 'reviews-secrets' @{'ConnectionStrings__ReviewsDb'="mongodb://gs_reviews:$($v['reviews-password'])@mongo:27017/GameStoreReviews?authSource=GameStoreReviews&serverSelectionTimeoutMS=5000";'ConnectionStrings__messaging'=$rabbit;'Jwt__SecretKey'=$v['jwt']}
+Ensure-Secret 'reviews-secrets' @{'ConnectionStrings__ReviewsDb'="mongodb://gs_reviews:$($v['reviews-password'])@mongo:27017/GameStoreReviews?authSource=GameStoreReviews&serverSelectionTimeoutMS=5000&replicaSet=rs0&directConnection=true";'ConnectionStrings__messaging'=$rabbit;'Jwt__SecretKey'=$v['jwt']}
 Ensure-Secret 'auth-secrets' @{'ConnectionStrings__IdentityDb'=(Sql 'GameStoreIdentity' 'gs_auth' $v['auth-password']);'Jwt__SecretKey'=$v['jwt'];'Lab09__AdminPassword'=$v['admin'];'Lab09__MailKey'=$v['mail']}
 foreach($name in 'gateway','payments','aggregator'){Ensure-Secret "$name-secrets" @{'Jwt__SecretKey'=$v['jwt']}}
 Write-Host 'Secrets prepared (values omitted).'

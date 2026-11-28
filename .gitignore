@@ -28,3 +28,9 @@ tempkey.jwk
 *.zip
 
 __pycache__/
+
+# Submission: private key files, saved instructor pages and actual token/test outputs
+*.key
+lab[0-9]*-c.html
+**/permission-results.actual.csv
+**/secrets.json

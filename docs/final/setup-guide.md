@@ -1,5 +1,7 @@
 # Запуск на Windows (16 ГБ RAM)
 
+Для **публікації без збірки** використовуйте [github-quickstart.md](github-quickstart.md). Ця інструкція — лише для запуску та live перевірок.
+
 ## 1. Підготовка
 Розпакувати у короткий шлях, наприклад `D:\GameStore`. Потрібні Git, PowerShell 7, Python 3 з PyYAML (`python -m pip install PyYAML`), .NET SDK 9.0.308 або сумісний patch 9.0.3xx за global.json, .NET 8 runtime/ASP.NET runtime. Docker Desktop — тільки для інтеграції; Pulumi лише для Keycloak; kubectl та Aspirate лише для ЛР 10. Не встановлювати/запускати все одночасно. Перевірити вільне місце на диску Docker/WSL; 10 ГіБ — лише попередження, не гарантія достатнього місця. Не видаляти БД або volumes.
 
@@ -42,7 +44,7 @@ pwsh
 # Інший термінал: .\scripts\Initialize-Keycloak.ps1
 # .\scripts\Test-Lab09Permissions.ps1
 ```
-Переконатися, що всі три `Platform.IdentityServer/Migrations/<context>/` мають migration і snapshot, зберегти у Git після build. Секрети не додавати. Реальні access tokens/RPT передавати скриптам локально, не вставляти у звіт. Для ownership підготувати зв'язки через Set-Lab09Ownership.ps1 за docs/lab09. Використовувати лише тестові записи; permission script створює/змінює їх. Для Catalog перевірити `dotnet ef migrations has-pending-model-changes --project Services/Catalog/Catalog.Dal --startup-project Services/Catalog/Catalog.Api` після tool restore.
+Стандартний запуск Lab08/09 використовує Replica Set через Compose; `-Standalone` лише для сумісності. Переконатися, що всі три `Platform.IdentityServer/Migrations/<context>/` мають migration і snapshot, зберегти у Git після build. Секрети не додавати. Реальні access tokens/RPT передавати скриптам локально, не вставляти у звіт. Для ownership підготувати зв'язки через Set-Lab09Ownership.ps1 за docs/lab09. Використовувати лише тестові записи; permission script створює/змінює їх. Для Catalog перевірити `dotnet ef migrations has-pending-model-changes --project Services/Catalog/Catalog.Dal --startup-project Services/Catalog/Catalog.Api` після tool restore.
 
 ## 4. Lab10
 Зупинити Aspire/Compose, увімкнути Kubernetes Docker Desktop. Перевірити контекст `docker-desktop`. Послідовно:

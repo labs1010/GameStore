@@ -1,4 +1,6 @@
-# Фактичні результати фінального аудиту
+# Фактичні результати попереднього фінального аудиту
+
+Актуальний звіт v3: [final-v3-report.md](final-v3-report.md), [stdout](final-v3-static-results.txt). Нижче — історичний аудит.
 
 Виконано Python-скрипти на ізольованій копії source tree (без локальних секретів та build artifacts). Повний stdout: [static-results.txt](static-results.txt).
 

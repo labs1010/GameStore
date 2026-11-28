@@ -23,11 +23,11 @@ public static class MongoMappings
             BsonClassMap.RegisterClassMap<ReviewRating>(cm => { cm.MapProperty(x => x.Value).SetElementName("value"); cm.MapCreator(x => new ReviewRating(x.Value)); });
             BsonClassMap.RegisterClassMap<ReviewText>(cm => { cm.MapProperty(x => x.Value).SetElementName("value"); cm.MapCreator(x => new ReviewText(x.Value)); });
             BsonClassMap.RegisterClassMap<Review>(cm => {
-                cm.AutoMap(); cm.MapField("_comments").SetElementName("comments");
+                cm.AutoMap(); cm.MapProperty(x => x.Rating).SetElementName("rating"); cm.MapProperty(x => x.Text).SetElementName("text"); cm.MapField("_comments").SetElementName("comments");
                 cm.MapProperty(x => x.DiscussionId).SetIgnoreIfNull(true); cm.MapField("_screenshots").SetElementName("screenshots").SetIgnoreIfNull(true); cm.MapProperty(x => x.PlaytimeHours).SetIgnoreIfNull(true);
             });
             BsonClassMap.RegisterClassMap<Discussion>(cm => cm.AutoMap());
-            BsonClassMap.RegisterClassMap<Message>(cm => cm.AutoMap());
+            BsonClassMap.RegisterClassMap<Message>(cm => { cm.AutoMap(); cm.MapProperty(x => x.Text).SetElementName("text"); });
             registered = true;
         }
     }

@@ -919,6 +919,11 @@
                   "key": "audience",
                   "value": "orders-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -968,6 +973,11 @@
                 {
                   "key": "audience",
                   "value": "products-api",
+                  "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
                   "type": "text"
                 }
               ]
@@ -1019,6 +1029,11 @@
                   "key": "audience",
                   "value": "payments-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -1069,6 +1084,11 @@
                   "key": "audience",
                   "value": "aggregator-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -1118,6 +1138,11 @@
                 {
                   "key": "audience",
                   "value": "reviews-api",
+                  "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
                   "type": "text"
                 }
               ]
@@ -1707,6 +1732,11 @@
                   "key": "audience",
                   "value": "orders-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -1756,6 +1786,11 @@
                 {
                   "key": "audience",
                   "value": "products-api",
+                  "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
                   "type": "text"
                 }
               ]
@@ -1807,6 +1842,11 @@
                   "key": "audience",
                   "value": "payments-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -1857,6 +1897,11 @@
                   "key": "audience",
                   "value": "aggregator-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -1906,6 +1951,11 @@
                 {
                   "key": "audience",
                   "value": "reviews-api",
+                  "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
                   "type": "text"
                 }
               ]
@@ -2495,6 +2545,11 @@
                   "key": "audience",
                   "value": "orders-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -2544,6 +2599,11 @@
                 {
                   "key": "audience",
                   "value": "products-api",
+                  "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
                   "type": "text"
                 }
               ]
@@ -2595,6 +2655,11 @@
                   "key": "audience",
                   "value": "payments-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -2645,6 +2710,11 @@
                   "key": "audience",
                   "value": "aggregator-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -2694,6 +2764,11 @@
                 {
                   "key": "audience",
                   "value": "reviews-api",
+                  "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
                   "type": "text"
                 }
               ]
@@ -3283,6 +3358,11 @@
                   "key": "audience",
                   "value": "orders-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -3332,6 +3412,11 @@
                 {
                   "key": "audience",
                   "value": "products-api",
+                  "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
                   "type": "text"
                 }
               ]
@@ -3383,6 +3468,11 @@
                   "key": "audience",
                   "value": "payments-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -3433,6 +3523,11 @@
                   "key": "audience",
                   "value": "aggregator-api",
                   "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
+                  "type": "text"
                 }
               ]
             }
@@ -3482,6 +3577,11 @@
                 {
                   "key": "audience",
                   "value": "reviews-api",
+                  "type": "text"
+                },
+                {
+                  "key": "response_include_resource_name",
+                  "value": "true",
                   "type": "text"
                 }
               ]

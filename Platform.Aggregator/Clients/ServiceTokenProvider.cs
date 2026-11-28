@@ -24,7 +24,7 @@ public sealed class ServiceTokenProvider(IConfiguration configuration,IHttpConte
    var form=new Dictionary<string,string>{{"grant_type","client_credentials"},{"client_id","aggregator_service"},{"client_secret",secret}};
    if(mode=="IdentityServer")form["scope"]=resource.Replace("-api","")+".read";
    var result=await Request(http,endpoint,form,null,ct);
-   if(mode=="Keycloak")result=await Request(http,endpoint,new(){["grant_type"]="urn:ietf:params:oauth:grant-type:uma-ticket",["audience"]=resource,["permission"]=resource+"#"+resource.Replace("-api","")+":read"},result.Token,ct);
+   if(mode=="Keycloak")result=await Request(http,endpoint,new(){["grant_type"]="urn:ietf:params:oauth:grant-type:uma-ticket",["audience"]=resource,["response_include_resource_name"]="true",["permission"]=resource+"#"+resource.Replace("-api","")+":read"},result.Token,ct);
    cache[resource]=(result.Token,DateTimeOffset.UtcNow.AddSeconds(result.Seconds));return result.Token;
   }finally{gate.Release();}
  }

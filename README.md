@@ -2,7 +2,7 @@
 
 ## Фінальний аудит
 
-Почніть із [інструкції запуску](docs/final/setup-guide.md) та `scripts/Verify-AllLabs.ps1`. [Матриця 126 критеріїв](docs/final/acceptance-matrix.md), [результати перевірок](docs/final/test-results.md), [відкриті вимоги](docs/final/known-issues.md), [здача і Git](docs/final/submission-guide.md). Історичні інструкції нижче збережено; їхні попередні результати не є доказами фінальної компіляції.
+**Final-v3.** Для публікації без локальної збірки: [GitHub quickstart](docs/final/github-quickstart.md). [Офіційна матриця 126 критеріїв](docs/final/official-criteria-audit-v3.md), [звіт v3](docs/final/final-v3-report.md), [відкриті вимоги](docs/final/known-issues.md). Для фактичного запуску: [інструкція](docs/final/setup-guide.md), `scripts/Verify-AllLabs.ps1`. Історичні інструкції нижче збережено; їхні попередні результати не є доказами фінальної компіляції.
 
 ## Лабораторна №6: gRPC та дворівневе кешування
 
@@ -436,7 +436,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Test-Lab07Resilience.ps1
 
 ## ЛР №8 — асинхронна подієва архітектура
 
-Catalog після SaveChanges публікує повний знімок гри в RabbitMQ; Orders оновлює GameSnapshots транзакційно, Reviews — gameName у документах. Історичні OrderItems не змінюються. Використано Aspire.RabbitMQ.Client.v7 9.5.2, RabbitMQ.Client 7.1.2, durable topology, publisher confirms, manual Ack/Nack, 3 retry, DLQ, W3C propagation та метрики. MongoDB standalone: повторювані умовні оновлення без повної атомарності між колекціями. Transactional Outbox не додано.
+Catalog після SaveChanges публікує повний знімок гри в RabbitMQ; Orders оновлює GameSnapshots транзакційно, Reviews — gameName у документах. Історичні OrderItems не змінюються. Використано Aspire.RabbitMQ.Client.v7 9.5.2, RabbitMQ.Client 7.1.2, durable topology, publisher confirms, manual Ack/Nack, 3 retry, DLQ, W3C propagation та метрики. MongoDB у стандартному запуску Lab08/09: автентифікований Replica Set через Compose та Aspire з зовнішніми БД; спільна транзакція для marker і бізнес-змін. `-Standalone` — лише режим сумісності без повної атомарності. Ручний Kubernetes-профіль також налаштовано на Replica Set; Aspirate-профіль поки використовує standalone. Реальні транзакції не перевірено. Transactional Outbox не додано.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-Lab08.ps1

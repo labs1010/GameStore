@@ -36,6 +36,8 @@ if (external.Any(s => !string.IsNullOrWhiteSpace(s)))
 }
 else
 {
+    if (builder.Configuration.GetValue("Lab08:RequireMongoTransactions", false))
+        throw new InvalidOperationException("Use Start-Lab08.ps1 with the external authenticated replica set, or supply all three database connection strings.");
     var admin = builder.AddParameter("sql-admin", secret: true);
     var ordersPassword = builder.AddParameter("orders-password", secret: true);
     var catalogPassword = builder.AddParameter("catalog-password", secret: true);

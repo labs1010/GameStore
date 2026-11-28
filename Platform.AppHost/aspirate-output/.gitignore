@@ -1,3 +1,12 @@
-*
-!.gitignore
-!README.md
+# Keep generated non-secret manifests; never commit generated secret material or state.
+**/*[Ss]ecret*.yaml
+**/*[Ss]ecret*.yml
+**/*[Ss]ecret*.json
+**/*.env
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.jwk
+**/aspirate-state.json
+**/aspirate-settings.json
+**/aspirate-secrets.json

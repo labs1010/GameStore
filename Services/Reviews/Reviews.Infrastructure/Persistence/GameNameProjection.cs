@@ -9,7 +9,7 @@ public sealed class GameNameProjection(MongoDbContext context)
     {
         // Standalone MongoDB cannot run multi-document transactions. Detect topology, not a failed write.
         var hello = await context.Database.RunCommandAsync<BsonDocument>(new BsonDocument("hello", 1), cancellationToken: ct);
-        if (hello.Contains("setName") || hello.GetValue("msg", "").AsString == "isdbgrid")
+        if ((hello.Contains("setName") && hello.GetValue("isWritablePrimary", false).AsBoolean) || hello.GetValue("msg", "").AsString == "isdbgrid")
         {
             // Retry a concurrent first insert using a new transaction; a duplicate-key error aborts the old one.
             for (var attempt = 0; ; attempt++)
@@ -24,7 +24,7 @@ public sealed class GameNameProjection(MongoDbContext context)
                 { await Task.Delay(TimeSpan.FromMilliseconds(50 * (attempt + 1)), ct); }
             }
         }
-        if (context.RequireTransactions) throw new InvalidOperationException("Lab08 requires a MongoDB replica set or sharded cluster.");
+        if (context.RequireTransactions || hello.Contains("setName")) throw new InvalidOperationException("Lab08 requires a MongoDB replica set or sharded cluster.");
         return await ApplyCoreAsync(eventId, gameId, name, version, deleted, null, ct);
     }
 

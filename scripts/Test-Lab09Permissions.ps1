@@ -1,8 +1,13 @@
 param([string]$Gateway='http://localhost:5000',[long]$CustomerId=1)
 . "$PSScriptRoot/Lab09.Common.ps1"
+$permissionMatrix=Import-Csv "$Root/docs/lab09/permission-results.csv"
 $roles='admin','manager','user','guest';$tokens=@{};$baseTokens=@{}
 foreach($role in $roles){$baseTokens[$role]=Read-Token "Paste $role access token from Authorization Code Flow";foreach($resource in 'orders-api','products-api','payments-api'){
- try{$tokens["$role/$resource"]=(Get-Rpt $baseTokens[$role] $resource).access_token}catch{if(-not $_.Exception.Response -or [int]$_.Exception.Response.StatusCode -notin 400,403){throw};$tokens["$role/$resource"]=$baseTokens[$role]}
+ $expected=@($permissionMatrix | Where-Object {$_.role -eq $role -and $_.permission.StartsWith(($resource -replace '-api$','')+':') -and [int]$_.expected -ne 403} | ForEach-Object {$_.permission} | Sort-Object -Unique)
+ try{$tokens["$role/$resource"]=(Get-Rpt $baseTokens[$role] $resource).access_token}catch{if(-not $_.Exception.Response -or [int]$_.Exception.Response.StatusCode -notin 400,403 -or $expected.Count){throw};$tokens["$role/$resource"]=$baseTokens[$role]}
+ $claims=Decode-Token $tokens["$role/$resource"]
+ $granted=@($claims.authorization.permissions | Where-Object {$_.rsname -eq $resource} | ForEach-Object {$_.scopes} | Where-Object {$_} | Sort-Object -Unique)
+ if(($expected -join '|') -ne ($granted -join '|')){throw "Unexpected UMA permission set for $role / $resource"}
 }}
 function Send($method,$path,$token,$body=$null){$args=@{Uri="$Gateway$path";Method=$method;Headers=@{Authorization="Bearer $token"};ErrorAction='Stop'};if($null -ne $body){$args.ContentType='application/json';$args.Body=($body|ConvertTo-Json -Depth 10 -Compress)};Invoke-WebRequest @args}
 function Json($response){$response.Content|ConvertFrom-Json}
