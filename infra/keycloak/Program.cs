@@ -5,7 +5,12 @@ using Pulumi.Keycloak.OpenId.Inputs;
 using GameStore.Keycloak;
 return await Deployment.RunAsync(()=>{
  var config=new Config();var realm=new Realm("realm",new RealmArgs{Realm="DevRealmDrivers",Enabled=true,RegistrationAllowed=false,ResetPasswordAllowed=true,RememberMe=true,LoginTheme="keycloak",AccessTokenLifespan="15m",SslRequired="external"});
- var roleNames=new[]{"admin","manager","user","guest","aggregator-service"};var roles=roleNames.ToDictionary(x=>x,x=>new Role(x,new RoleArgs{RealmId=realm.Id,Name=x}));
+ var roleNames=new[]{"admin","manager","user","guest","aggregator-service"};
+ var roles=roleNames.Take(4).ToDictionary(x=>x,x=>new Role(x,new RoleArgs{RealmId=realm.Id,Name=x}));
+ var servers=new[]{"orders-api","products-api","payments-api","reviews-api","aggregator-api"}.ToDictionary(x=>x,x=>ClientFactory.Resource(realm,x));
+ var readerRoles=new[]{"orders-api","products-api","reviews-api"}.Select(server=>new Role(server+"-reader",new RoleArgs{RealmId=realm.Id,ClientId=servers[server].Id,Name="service-reader"})).ToArray();
+ var composite=new InputList<string>();foreach(var reader in readerRoles)composite.Add(reader.Id);
+ roles["aggregator-service"]=new Role("aggregator-service",new RoleArgs{RealmId=realm.Id,Name="aggregator-service",CompositeRoles=composite});
  var postman=ClientFactory.Create(realm,"postman",false,false,config.RequireSecret("postmanSecret"));var swagger=ClientFactory.Create(realm,"swagger",true,false);var aggregator=ClientFactory.Create(realm,"aggregator_service",false,true,config.RequireSecret("aggregatorSecret"));
  _=new ClientServiceAccountRealmRole("aggregator-reader",new ClientServiceAccountRealmRoleArgs{RealmId=realm.Id,ServiceAccountUserId=aggregator.ServiceAccountUserId,Role=roles["aggregator-service"].Name});
  postman.Defaults(realm,"postman");swagger.Defaults(realm,"swagger");aggregator.Defaults(realm,"aggregator");
@@ -16,8 +21,7 @@ return await Deployment.RunAsync(()=>{
  ["reviews-api"]=new(){["admin"]=["read","write"],["manager"]=["read","write"],["user"]=["read","write"],["guest"]=["read"],["aggregator-service"]=["read"]},
  ["aggregator-api"]=new(){["admin"]=["read"],["manager"]=["read"],["user"]=["read"]}};
  foreach(var (server,grants) in matrix){
-  var client=ClientFactory.Resource(realm,server);
-  if(server is "orders-api" or "products-api" or "reviews-api"){var reader=new Role(server+"-reader",new RoleArgs{RealmId=realm.Id,ClientId=client.Id,Name="service-reader"});_=new ClientServiceAccountRole(server+"-service-reader",new ClientServiceAccountRoleArgs{RealmId=realm.Id,ServiceAccountUserId=aggregator.ServiceAccountUserId,ClientId=client.Id,Role=reader.Name});}
+  var client=servers[server];
   var prefix=server.Replace("-api","");var actions=grants.Values.SelectMany(x=>x).Distinct().ToArray();
   var scopes=actions.ToDictionary(x=>x,x=>new ClientAuthorizationScope(server+"-"+x,new ClientAuthorizationScopeArgs{RealmId=realm.Id,ResourceServerId=client.ResourceServerId,Name=prefix+":"+x}));
   var scopeNames=new InputList<string>();foreach(var s in scopes.Values)scopeNames.Add(s.Name);

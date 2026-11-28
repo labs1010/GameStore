@@ -11,7 +11,7 @@ builder.Services.AddIdentity<ApplicationUser,IdentityRole>(o=>{o.Password.Requir
 builder.Services.AddIdentityServer(o=>{o.UserInteraction.LoginUrl="/account/login";o.UserInteraction.LogoutUrl="/account/logout";o.UserInteraction.ConsentUrl="/consent";o.IssuerUri=builder.Configuration["Authentication:Authority"]??"https://localhost:5091";o.KeyManagement.Enabled=false;})
  .AddAspNetIdentity<ApplicationUser>().AddConfigurationStore(o=>o.ConfigureDbContext=b=>b.UseSqlServer(connection,s=>s.MigrationsAssembly(assembly)))
  .AddOperationalStore(o=>{o.ConfigureDbContext=b=>b.UseSqlServer(connection,s=>s.MigrationsAssembly(assembly));o.EnableTokenCleanup=true;})
- .AddDeveloperSigningCredential();
+ .AddDeveloperSigningCredential().AddCustomTokenRequestValidator<Platform.IdentityServer.Configuration.RoleScopeValidator>();
 builder.Services.ConfigureApplicationCookie(o=>o.LoginPath="/account/login");
 builder.Services.AddControllersWithViews();
 var app=builder.Build();

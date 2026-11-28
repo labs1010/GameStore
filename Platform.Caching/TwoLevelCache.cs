@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace Platform.Caching;
 
 // Scope generations make old in-flight writes unreachable after invalidation.
-// Local generation checks are intentionally network-free; other replicas can lag by L1 TTL.
+// Redis generation is checked before using L1 so replicas do not serve an invalidated generation.
 public sealed class TwoLevelCache : IDisposable
 {
     public static readonly ActivitySource Source = new("GameStore.Cache");
@@ -59,11 +59,14 @@ public sealed class TwoLevelCache : IDisposable
         try
         {
             if (pending.ContainsKey(scope)) { await FlushAsync(scope, ct); ct.ThrowIfCancellationRequested(); }
-            var localVersion = LocalVersion(scope); var localKey = $"{scope}:{localVersion}:{key}";
-            if (!pending.ContainsKey(scope) && l1 > TimeSpan.Zero && Local.TryGetValue(localKey, out Entry<T>? local) && local is not null)
+            var localVersion = LocalVersion(scope);
+            var remoteVersion = await RemoteVersion(scope,ct);
+            ct.ThrowIfCancellationRequested();
+            var localKey = $"{scope}:{localVersion}:{remoteVersion}:{key}";
+            var canUseLocal = redis is null || remoteVersion is not null;
+            if (canUseLocal && !pending.ContainsKey(scope) && l1 > TimeSpan.Zero && Local.TryGetValue(localKey, out Entry<T>? local) && local is not null)
             { metrics.Hit("L1"); log.LogDebug("Cache hit {Level} {Key} remaining {TtlMs}","L1",key,(local.ExpiresAt-DateTimeOffset.UtcNow).TotalMilliseconds); return local.Value; }
             if (l1 > TimeSpan.Zero) { metrics.Miss("L1"); log.LogDebug("Cache miss {Level} {Key}","L1",key); }
-            var remoteVersion = await RemoteVersion(scope,ct);
             var remoteKey = $"gs:v1:{scope}:{remoteVersion}:{key}";
             ct.ThrowIfCancellationRequested();
             if (remoteVersion is not null)
@@ -87,7 +90,7 @@ public sealed class TwoLevelCache : IDisposable
                 try { await redis!.SetAsync(remoteKey,encoded,new DistributedCacheEntryOptions { AbsoluteExpiration=fresh.ExpiresAt },ct).WaitAsync(TimeSpan.FromSeconds(2),ct); }
                 catch(Exception ex) when (!ct.IsCancellationRequested && (ex is RedisConnectionException or RedisTimeoutException or TimeoutException or InvalidOperationException or System.IO.IOException or JsonException)) { degraded=true; log.LogWarning("Redis write failed {ErrorType}",ex.GetType().Name); }
             }
-            if (LocalVersion(scope)==localVersion && !pending.ContainsKey(scope)) StoreLocal(localKey,fresh,Units(encoded.Length),l1);
+            if ((redis is null || remoteVersion is not null) && LocalVersion(scope)==localVersion && !pending.ContainsKey(scope)) StoreLocal(localKey,fresh,Units(encoded.Length),l1);
             log.LogDebug("Cache fill {Key} size {Size} TTL {TtlMs}",key,encoded.Length,l2.TotalMilliseconds);
             ct.ThrowIfCancellationRequested(); return value;
         }

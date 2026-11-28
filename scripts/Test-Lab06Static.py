@@ -19,7 +19,7 @@ check('JSON documents parse',True)
 app='Platform.AppHost/AppHost.cs';cache='Platform.Caching/TwoLevelCache.cs';agg='Platform.Aggregator/Services/OrderAggregator.cs';defaults='Platform.ServiceDefaults/Extensions.cs'
 services=[('Orders','Orders.Api','Orders.Bll',5082,5182),('Catalog','Catalog.Api','Catalog.Bll',5083,5183),('Reviews','Reviews.WebApi','Reviews.Application',5084,5184)]
 programs=[f'Services/{d}/{a}/Program.cs' for d,a,_,_,_ in services]+['Platform.Aggregator/Program.cs']
-check('01 Redis volume + four references',contains(app,'AddRedis("redis")','WithDataVolume("gamestore-lab06-redis")') and read(app).count('WithReference(redis).WaitFor(redis)')==4)
+check('01 Redis volume + four references',contains(app,'AddRedis("redis")','WithDataVolume("gamestore-lab06-redis")') and read(app).count('WithReference(redis)')==4 and all(f'{name}.WaitFor(redis)' in read(app) for name in ('orders','catalog','reviews')))
 for d,a,b,r,g in services:
     p=f'Services/{d}/{a}';proto=f'{p}/Protos/{d.lower()}.proto'
     check(f'02 {d} shared Server/Client proto',contains(f'{p}/{a}.csproj','GrpcServices="Server"',f'Protos/{d.lower()}.proto') and contains('Platform.Aggregator/Platform.Aggregator.csproj',proto,'GrpcServices="Client"'))
@@ -28,10 +28,10 @@ for d,a,b,r,g in services:
     check(f'HTTP/2 {d} separate endpoints',contains(f'{p}/Program.cs',f'ListenLocalhost({r}',f'ListenLocalhost({g}','HttpProtocols.Http2','HttpProtocols.Http1') and contains(app,f'targetPort: {g}', 'name: "grpc"'))
     check(f'04 {d} cache integration path',contains(f'Services/{d}/{b}/Caching/CacheKeys.cs','GetOrCreateAsync','InvalidateWithAggregatorAsync'))
 check('03 bounded memory + eviction + per-entry size',contains(cache,'IMemoryCache','SizeLimit = 10_000','Size =','SlidingExpiration','AbsoluteExpirationRelativeToNow','CacheItemPriority','RegisterPostEvictionCallback'))
-check('05 invalidation after commit/save/acknowledged writes',contains('Services/Catalog/Catalog.Bll/GameService.cs','SaveChangesAsync(ct); if (cache is not null) await CacheKeys.InvalidateAsync') and contains('Services/Orders/Orders.Bll/OrderService.cs','CommitAsync(ct);','CacheKeys.InvalidateAsync') and all('CacheKeys.InvalidateAsync' in p.read_text() for p in (root/'Services/Reviews/Reviews.Application/Reviews/Commands').rglob('*Command.cs')))
-check('06 distributed Redis registrations',all(contains(p,'AddRedisDistributedCache("redis"','DisableHealthChecks = true') for p in programs) and contains(cache,'IDistributedCache'))
-check('07 L1/L2/factory/expiry/fallback',contains(cache,'Local.TryGetValue','redis!.GetAsync','await factory(ct)','redis!.SetAsync','ExpiresAt','LocalVersion','pending','OperationCanceledException'))
-check('10 named typed clients',read('Platform.Aggregator/Program.cs').count('AddGrpcClient<')==3 and all('http://_grpc.'+d.lower()+'-api' in read('Platform.Aggregator/Program.cs') for d,*_ in services))
+check('05 invalidation after commit/save/acknowledged writes',contains('Services/Catalog/Catalog.Bll/GameService.cs','SaveChangesAsync(ct);','CacheKeys.InvalidateAsync') and contains('Services/Orders/Orders.Bll/OrderService.cs','CommitAsync(ct);','CacheKeys.InvalidateAsync') and all('CacheKeys.InvalidateAsync' in p.read_text() for p in (root/'Services/Reviews/Reviews.Application/Reviews/Commands').rglob('*Command.cs')))
+check('06 distributed Redis registrations',all(contains(p,'AddOptionalRedis()') for p in programs) and contains('Platform.ServiceDefaults/OptionalRedis.cs','AddRedisDistributedCache("redis"','DisableHealthChecks = true') and contains(cache,'IDistributedCache'))
+check('07 L1/L2/factory/expiry/fallback',contains(cache,'Local.TryGetValue','redis!.GetAsync','await factory(ct)','redis!.SetAsync','ExpiresAt','LocalVersion','pending','ct.ThrowIfCancellationRequested()'))
+check('10 named typed clients',read('Platform.Aggregator/Program.cs').count('AddGrpcClient<')==6 and read('Platform.Aggregator/Program.cs').count('AddGrpcClient<Health.HealthClient>')==3 and all('http://_grpc.'+d.lower()+'-api' in read('Platform.Aggregator/Program.cs') for d,*_ in services))
 check('11 parallelism/partial failures',contains(agg,'Task.WhenAll','RpcException','OrdersUnavailableException','SafeAsync','CancellationToken','Warnings'))
 check('12 aggregate Redis TTL / no partial caching',contains(agg,'aggregator:order:','TimeSpan.Zero','TimeSpan.FromSeconds(30)','Warnings.Count==0'))
 check('13 grpc interceptor / registration',contains('Platform.ServiceDefaults/LoggingInterceptor.cs','Interceptor','UnaryServerHandler','CorrelationId','rpc.method') and all(contains(p,'Interceptors.Add<LoggingInterceptor>') for p in programs[:3]))

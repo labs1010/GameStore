@@ -72,24 +72,25 @@ public sealed class GameService(IUnitOfWork unitOfWork, IMapper mapper, TwoLevel
         foreach (var old in game.GameGenres.Select(x => x.GenreId).Except(input.GenreIds).ToArray()) game.RemoveGenre(old);
         foreach (var genre in input.GenreIds) game.AddGenre(genre);
         await unitOfWork.SaveChangesAsync(ct);
+        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "GameChanged");
         var sourceVersion = Convert.ToHexString(game.RowVersion);
         if (oldName != game.Name) await PostCommit.PublishAsync(publisher, new GameRenamedEvent(game.Id, game.Name, game.Price, sourceVersion), logger);
         if (oldPrice != game.Price) await PostCommit.PublishAsync(publisher, new GamePriceChangedEvent(game.Id, game.Name, oldPrice, game.Price, sourceVersion), logger);
-        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "GameChanged");
         return mapper.Map<GameDto>(game);
     }
     public async Task<GameDto> ChangePriceAsync(long id, ChangePriceDto input, CancellationToken ct)
     {
         var game = await Load(id, ct, true); CheckVersion(game, input.RowVersion); var oldPrice = game.Price; game.ChangePrice(input.Price);
         await unitOfWork.SaveChangesAsync(ct);
+        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "GameChanged");
         if (oldPrice != game.Price) await PostCommit.PublishAsync(publisher, new GamePriceChangedEvent(game.Id, game.Name, oldPrice, game.Price, Convert.ToHexString(game.RowVersion)), logger);
-        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "GameChanged"); return mapper.Map<GameDto>(game);
+        return mapper.Map<GameDto>(game);
     }
     public async Task<GameDto> PublishAsync(long id,CancellationToken ct) { var game=await Load(id,ct,true); game.Publish(); await unitOfWork.SaveChangesAsync(ct); if(cache is not null) await CacheKeys.InvalidateAsync(cache,"GameChanged"); return mapper.Map<GameDto>(game); }
     public async Task DeleteAsync(long id, CancellationToken ct)
     { var game = await Load(id, ct, true); game.SoftDelete(); await unitOfWork.SaveChangesAsync(ct);
-        await PostCommit.PublishAsync(publisher, new GameDeletedEvent(game.Id, game.Name, game.Price, Convert.ToHexString(game.RowVersion)), logger);
-        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "GameChanged"); }
+        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "GameChanged");
+        await PostCommit.PublishAsync(publisher, new GameDeletedEvent(game.Id, game.Name, game.Price, Convert.ToHexString(game.RowVersion)), logger); }
     public async Task<IReadOnlyList<GameDto>> RecentlyAddedAsync(long genreId, DateTime since, CancellationToken ct)
         => mapper.Map<List<GameDto>>(await unitOfWork.GameGenres.GetRecentlyAddedAsync(genreId, since, ct));
 }

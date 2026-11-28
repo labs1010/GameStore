@@ -31,7 +31,8 @@ public sealed class CacheTests
         Assert.Equal("db",(await first.GetOrCreateAsync("catalog","game:1",Read,default))!.Name);
         Assert.Equal(1,loads);Assert.True(redis.Writes>0);int reads=redis.Reads;
         Assert.Equal("db",(await first.GetOrCreateAsync("catalog","game:1",Read,default))!.Name);
-        Assert.Equal(reads,redis.Reads);Assert.Equal(1,loads);
+        // One generation lookup, but no payload/DB read on an L1 hit.
+        Assert.Equal(reads+1,redis.Reads);Assert.Equal(1,loads);
         Assert.Equal("db",(await second.GetOrCreateAsync("catalog","game:1",Read,default))!.Name);
         Assert.Equal(1,loads);Assert.True(redis.Reads>reads);
     }
@@ -43,6 +44,16 @@ public sealed class CacheTests
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));await cache.InvalidateWithAggregatorAsync("catalog","PUT committed");proceed.SetResult();await old;
         Assert.Equal("new",(await other.GetOrCreateAsync<Item>("catalog","game:1",_=>Task.FromResult<Item?>(new("new")),default))!.Name);
         Assert.Equal("new",(await cache.GetOrCreateAsync<Item>("catalog","game:1",_=>throw new Exception("Unexpected DB read"),default))!.Name);
+    }
+    [Fact] public async Task RemoteInvalidationReplacesAnAlreadyWarmL1()
+    {
+        using var sp=Provider();var redis=new FakeRedis();using var writer=Create(sp,redis);using var reader=Create(sp,redis);
+        string value="old"; int loads=0;
+        Task<Item?> Load(CancellationToken _) { loads++; return Task.FromResult<Item?>(new(value)); }
+        await reader.GetOrCreateAsync("catalog","game:1",Load,default);
+        value="new"; await writer.InvalidateAsync("catalog","committed");
+        Assert.Equal("new",(await reader.GetOrCreateAsync("catalog","game:1",Load,default))!.Name);
+        Assert.Equal(2,loads);
     }
     [Fact] public async Task RedisFailureAndRecovery()
     {

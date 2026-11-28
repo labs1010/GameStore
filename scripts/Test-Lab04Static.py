@@ -3,20 +3,22 @@ from pathlib import Path
 import json, re, xml.etree.ElementTree as ET, zipfile, sys
 root=Path(__file__).resolve().parent.parent
 reviews=root/'Services/Reviews'
-expected={'Domain':set(),'Application':{'Domain'},'Infrastructure':{'Domain','Application'},'WebApi':{'Application','Infrastructure'},'Tests':{'WebApi'}}
+expected={'Domain':set(),'Application':{'Reviews.Domain','Platform.Caching'},'Infrastructure':{'Reviews.Domain','Reviews.Application'},'WebApi':{'Reviews.Application','Reviews.Infrastructure','Platform.ServiceDefaults','Platform.EventBus','Platform.Security'},'Tests':{'Reviews.WebApi'}}
 for layer, dependencies in expected.items():
     file=reviews/f'Reviews.{layer}'/f'Reviews.{layer}.csproj'
     refs=ET.parse(file).findall('.//ProjectReference')
-    assert {Path(r.attrib['Include']).stem.split('.')[-1] for r in refs}==dependencies, file
+    assert {Path(r.attrib['Include']).stem for r in refs}==dependencies, file
     assert all((file.parent/r.attrib['Include']).is_file() for r in refs), file
     print('PASS references',layer)
 solution=ET.parse(root/'Platform.slnx')
 projects=solution.findall('.//Project')
-assert len(projects)==16
+assert len(projects)>=16
+assert {p.attrib['Path'] for p in projects} == {p.relative_to(root).as_posix() for p in root.rglob('*.csproj')}
+assert not ET.parse(root/'Platform.Caching/Platform.Caching.csproj').findall('.//ProjectReference')
 for p in projects: assert (root/p.attrib['Path']).is_file(),p.attrib['Path']
 for p in root.rglob('*.csproj'): ET.parse(p)
 for p in root.rglob('*.json'): json.loads(p.read_text(encoding='utf-8-sig'))
-print('PASS solution (16 projects), csproj XML and JSON parse')
+print('PASS solution (all current projects), csproj XML and JSON parse')
 for layer in ['Domain','Application']:
     text='\n'.join(p.read_text() for p in (reviews/f'Reviews.{layer}').rglob('*.cs'))
     assert 'IMongoCollection' not in text and 'using MongoDB.Driver' not in text
