@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  namespace: gamestore-lab10
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_HTTP_PORTS: '8080'
+  Authentication__Mode: Identity
+  Jwt__Issuer: GameStore.Identity
+  Jwt__Audience: gamestore
+  Lab10__Container: 'true'
+  Lab06__CacheEnabled: 'true'
+  Lab06__GrpcEndpoints: 'true'
+  Lab08__MessagingEnabled: 'true'
+  Lab10__HttpPort: '8080'
+  Lab10__GrpcPort: '8081'
+  services__catalog-api__http__0: http://catalog-api
+  services__orders-api__http__0: http://orders-api
+  services__reviews-api__http__0: http://reviews-api
+  services__aggregator__http__0: http://aggregator
+  services__payments-api__http__0: http://payments-api
+  services__auth-api__http__0: http://auth-api
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: business-config
+  namespace: gamestore-lab10
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_HTTP_PORTS: '8080'
+  Authentication__Mode: Identity
+  Jwt__Issuer: GameStore.Identity
+  Jwt__Audience: gamestore
+  Lab10__Container: 'true'
+  Lab06__CacheEnabled: 'true'
+  Lab06__GrpcEndpoints: 'true'
+  Lab08__MessagingEnabled: 'true'
+  Lab10__HttpPort: '8080'
+  Lab10__GrpcPort: '8081'
+  Catalog__ApplyMigrations: 'false'
+  MongoDb__Initialize: 'false'
+  MongoDb__DatabaseName: GameStoreReviews
+  ConnectionStrings__redis: redis:6379
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aggregator-config
+  namespace: gamestore-lab10
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_HTTP_PORTS: '8080'
+  Authentication__Mode: Identity
+  Jwt__Issuer: GameStore.Identity
+  Jwt__Audience: gamestore
+  Lab10__Container: 'true'
+  Lab06__CacheEnabled: 'true'
+  Lab06__GrpcEndpoints: 'true'
+  Lab08__MessagingEnabled: 'true'
+  Lab10__HttpPort: '8080'
+  Lab10__GrpcPort: '8081'
+  services__catalog-api__http__0: http://catalog-api
+  services__orders-api__http__0: http://orders-api
+  services__reviews-api__http__0: http://reviews-api
+  services__aggregator__http__0: http://aggregator
+  services__payments-api__http__0: http://payments-api
+  services__auth-api__http__0: http://auth-api
+  ConnectionStrings__redis: redis:6379
+  Lab10__Grpc__orders: http://orders-api:8081
+  Lab10__Grpc__catalog: http://catalog-api:8081
+  Lab10__Grpc__reviews: http://reviews-api:8081
+  services__orders-api__grpc__0: http://orders-api:8081
+  services__catalog-api__grpc__0: http://catalog-api:8081
+  services__reviews-api__grpc__0: http://reviews-api:8081
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+  namespace: gamestore-lab10
+data:
+  ASPNETCORE_ENVIRONMENT: Development
+  ASPNETCORE_HTTP_PORTS: '8080'
+  Authentication__Mode: Identity
+  Jwt__Issuer: GameStore.Identity
+  Jwt__Audience: gamestore
+  Lab10__Container: 'true'
+  Lab06__CacheEnabled: 'true'
+  Lab06__GrpcEndpoints: 'true'
+  Lab08__MessagingEnabled: 'true'
+  Lab10__HttpPort: '8080'
+  Lab10__GrpcPort: '8081'
+  Lab09__MockEmail: 'true'
+  Lab10__DataProtectionPath: /keys
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payments-config
+  namespace: gamestore-lab10
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_HTTP_PORTS: '8080'
+  Authentication__Mode: Identity
+  Jwt__Issuer: GameStore.Identity
+  Jwt__Audience: gamestore
+  Lab10__Container: 'true'
+  Lab06__CacheEnabled: 'true'
+  Lab06__GrpcEndpoints: 'true'
+  Lab08__MessagingEnabled: 'true'
+  Lab10__HttpPort: '8080'
+  Lab10__GrpcPort: '8081'

@@ -13,3 +13,16 @@ tempkey.jwk
 **/keys/
 **/logs/
 **/.lab09/
+
+# Lab10 local secrets and generator state
+**/.lab10/
+**/aspirate-secrets.json
+**/aspirate-state.json
+**/aspirate-settings.json
+**/aspire-manifest.json
+**/manifest.json
+**/appsettings.Local.json
+**/appsettings.*.local.json
+**/TestResults/
+*.bundle
+*.zip

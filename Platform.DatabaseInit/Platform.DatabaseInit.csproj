@@ -1,9 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><EnableSdkContainerSupport>true</EnableSdkContainerSupport><ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:8.0</ContainerBaseImage></PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Services/Catalog/Catalog.Dal/Catalog.Dal.csproj" />
     <ProjectReference Include="../Services/Reviews/Reviews.Infrastructure/Reviews.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../db/p1/*.sql" Link="db/p1/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../scripts/orders-access.sql;../scripts/catalog-access.sql;../scripts/lab10-auth-access.sql" Link="scripts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

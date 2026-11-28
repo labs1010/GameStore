@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: messaging-data
+  namespace: gamestore-lab10
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: messaging
+  namespace: gamestore-lab10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: messaging
+  template:
+    metadata:
+      labels:
+        app: messaging
+    spec:
+      containers:
+      - name: messaging
+        image: rabbitmq:4.1-management
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5672
+        env:
+        - name: RABBITMQ_DEFAULT_USER
+          value: gamestore
+        - name: RABBITMQ_DEFAULT_PASS
+          valueFrom:
+            secretKeyRef:
+              name: rabbit-secrets
+              key: rabbit-password
+        - name: RABBITMQ_NODENAME
+          value: rabbit@gamestore
+        - name: RABBITMQ_USE_LONGNAME
+          value: 'false'
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/rabbitmq
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 768Mi
+        readinessProbe:
+          tcpSocket:
+            port: 5672
+          periodSeconds: 5
+        startupProbe:
+          tcpSocket:
+            port: 5672
+          periodSeconds: 5
+          failureThreshold: 60
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: messaging-data
+      hostname: gamestore
+  strategy:
+    type: Recreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: messaging
+  namespace: gamestore-lab10
+spec:
+  type: ClusterIP
+  selector:
+    app: messaging
+  ports:
+  - name: tcp
+    port: 5672
+    targetPort: 5672

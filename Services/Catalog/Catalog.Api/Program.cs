@@ -25,8 +25,13 @@ if (!initializeOnly && builder.Configuration.GetValue("Lab08:MessagingEnabled", 
 // Dedicated plaintext HTTP/2 endpoint for local internal calls; REST remains HTTP/1.1.
 if (builder.Configuration.GetValue<bool>("Lab06:GrpcEndpoints", builder.Environment.IsDevelopment()))
     builder.WebHost.ConfigureKestrel(o => {
-        o.ListenLocalhost(5083, e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1);
-        o.ListenLocalhost(5183, e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2);
+        if (builder.Configuration.GetValue<bool>("Lab10:Container")) {
+            o.ListenAnyIP(builder.Configuration.GetValue("Lab10:HttpPort", 8080), e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1);
+            o.ListenAnyIP(builder.Configuration.GetValue("Lab10:GrpcPort", 8081), e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2);
+        } else {
+            o.ListenLocalhost(5083, e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1);
+            o.ListenLocalhost(5183, e => e.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2);
+        }
     });
 builder.Services.AddMemoryCache(); // dedicated size-limited application cache is registered by AddLab06Cache
 builder.AddOptionalRedis();

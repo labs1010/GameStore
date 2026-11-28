@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,9 +69,9 @@ public static class Extensions
     }
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        foreach (var path in new[] { "/health/live", "/alive" }) app.MapHealthChecks(path, Options("live"));
-        foreach (var path in new[] { "/health/ready", "/health" }) app.MapHealthChecks(path, Options("ready"));
-        app.MapHealthChecks("/health/startup", Options("startup"));
+        foreach (var path in new[] { "/health/live", "/alive" }) app.MapHealthChecks(path, Options("live")).AllowAnonymous();
+        foreach (var path in new[] { "/health/ready", "/health" }) app.MapHealthChecks(path, Options("ready")).AllowAnonymous();
+        app.MapHealthChecks("/health/startup", Options("startup")).AllowAnonymous();
         return app;
     }
     public static HealthCheckOptions Options(string tag) => new()

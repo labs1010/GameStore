@@ -19,7 +19,7 @@ string Password(string name)
     if (!Regex.IsMatch(password, "^[a-zA-Z0-9]{16,128}$")) throw new InvalidOperationException($"Invalid {name} format: use 16–128 alphanumeric characters");
     return password;
 }
-var root = Required("ProjectRoot");
+var root = config["ProjectRoot"] ?? AppContext.BaseDirectory;
 var ordersPassword = Password("OrdersPassword");
 var catalogPassword = Password("CatalogPassword");
 var reviewsPassword = Password("ReviewsPassword");
@@ -28,6 +28,13 @@ var catalogConnection = Required("ConnectionStrings:CatalogAdmin");
 var mongoConnection = Required("ConnectionStrings:ReviewsAdmin");
 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
 var ct = timeout.Token;
+// Kubernetes does not implement Aspire WaitFor; retry connectivity before initialization.
+await WaitForSql(ordersConnection, ct);
+var mongoClient = new MongoClient(mongoConnection);
+while (true) {
+    try { await mongoClient.GetDatabase("admin").RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: ct); break; }
+    catch (MongoException) when (!ct.IsCancellationRequested) { await Task.Delay(3000, ct); }
+}
 await RunSql(ordersConnection, new[] { "db/p1/schema.sql", "db/p1/lab08-events.sql", "db/p1/procedures.sql", "db/p1/seed.sql", "scripts/orders-access.sql" }, "OrdersPassword", ordersPassword, ct);
 Console.WriteLine("Orders initialized");
 await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(catalogConnection).Options))
@@ -37,6 +44,8 @@ await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>
 }
 await RunSql(catalogConnection, new[] { "scripts/catalog-access.sql" }, "CatalogPassword", catalogPassword, ct);
 Console.WriteLine("Catalog initialized");
+if (!string.IsNullOrEmpty(config["AuthPassword"]))
+    await RunSql(ordersConnection, new[] { "scripts/lab10-auth-access.sql" }, "AuthPassword", Password("AuthPassword"), ct);
 // Only this short-lived process uses admin MongoDB credentials.
 config["MongoDb:ConnectionString"] = mongoConnection;
 config["MongoDb:DatabaseName"] = "GameStoreReviews";
@@ -60,6 +69,19 @@ var users = await mongo.RunCommandAsync<BsonDocument>(new BsonDocument("usersInf
 if (users["users"].AsBsonArray.Count == 0)
     await mongo.RunCommandAsync<BsonDocument>(new BsonDocument { { "createUser", "gs_reviews" }, { "pwd", reviewsPassword }, { "roles", new BsonArray { "gs_reviews_crud" } } }, cancellationToken: ct);
 Console.WriteLine("Reviews initialized");
+// Aspirate emits a Deployment, not a Job. Keep this one replica alive after successful initialization.
+if (config.GetValue<bool>("Lab10:KeepInitializerAlive")) await Task.Delay(Timeout.InfiniteTimeSpan);
+
+async Task WaitForSql(string connectionString, CancellationToken token)
+{
+    while (true) {
+        try {
+            var master = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master", ConnectTimeout = 5 };
+            await using var connection = new SqlConnection(master.ConnectionString);
+            await connection.OpenAsync(token); return;
+        } catch (SqlException) when (!token.IsCancellationRequested) { await Task.Delay(3000, token); }
+    }
+}
 
 async Task RunSql(string connectionString, IEnumerable<string> files, string variable, string password, CancellationToken token)
 {

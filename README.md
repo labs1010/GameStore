@@ -447,3 +447,18 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Test-Lab08Events.ps1 -KeepDem
 ## Lab09 — автентифікація та авторизація
 
 Три профілі: `Identity`, `IdentityServer`, `Keycloak` (типовий). Запуск: `./scripts/Start-Lab09.ps1 -Mode Keycloak`; окремо `./scripts/Initialize-Keycloak.ps1`. Для старих Lab01–08 `-Mode Development` тільки локально. Документація, Postman, матриця та обмеження: [docs/lab09/authentication-modes.md](docs/lab09/authentication-modes.md), [acceptance-checklist](docs/lab09/acceptance-checklist.md), [test-results](docs/lab09/test-results.md). Код не зібрано в середовищі створення архіву (немає SDK/Docker/Pulumi).
+
+## Lab10 — Kubernetes: Aspirate та ручний деплой
+
+- Інструкція: [docs/lab10/deployment-guide.md](docs/lab10/deployment-guide.md).
+- Ручні маніфести та створення Secrets поза Git: [deploy/k8s/README.md](deploy/k8s/README.md).
+- Матриця приймання: [docs/lab10/acceptance-checklist.md](docs/lab10/acceptance-checklist.md).
+- Обмеження: [docs/lab10/known-issues.md](docs/lab10/known-issues.md).
+
+```powershell
+kubectl config use-context docker-desktop
+powershell -ExecutionPolicy Bypass -File scripts/Deploy-Lab10Manual.ps1
+powershell -ExecutionPolicy Bypass -File scripts/Verify-Lab10.ps1
+```
+
+`New-Lab10Secrets.ps1` генерує локальні значення та створює Kubernetes Secrets без файлів із паролями. Еквівалентні команди `kubectl create secret generic catalog-secrets` і `kubectl create secret generic gateway-secrets` наведено в інструкції ручного деплою. Base64 не шифрує. Профілі запускати послідовно. Для зупинки — `scripts/Stop-Lab10.ps1` (збереження PVC). Реальна генерація Aspirate, збірка та Kubernetes-тести не виконані в середовищі підготовки архіву; не вважати роботу повністю прийнятою.

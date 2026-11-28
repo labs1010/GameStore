@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sql-data
+  namespace: gamestore-lab10
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sql
+  namespace: gamestore-lab10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sql
+  template:
+    metadata:
+      labels:
+        app: sql
+    spec:
+      containers:
+      - name: sql
+        image: mcr.microsoft.com/mssql/server:2022-CU18-ubuntu-22.04
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 1433
+        env:
+        - name: ACCEPT_EULA
+          value: Y
+        - name: MSSQL_PID
+          value: Developer
+        - name: MSSQL_SA_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sql-secrets
+              key: sql-admin
+        volumeMounts:
+        - name: data
+          mountPath: /var/opt/mssql
+        resources:
+          requests:
+            cpu: 100m
+            memory: 2Gi
+          limits:
+            memory: 3Gi
+        readinessProbe:
+          tcpSocket:
+            port: 1433
+          periodSeconds: 5
+        startupProbe:
+          tcpSocket:
+            port: 1433
+          periodSeconds: 5
+          failureThreshold: 60
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: sql-data
+      securityContext:
+        fsGroup: 10001
+  strategy:
+    type: Recreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sql
+  namespace: gamestore-lab10
+spec:
+  type: ClusterIP
+  selector:
+    app: sql
+  ports:
+  - name: tcp
+    port: 1433
+    targetPort: 1433
