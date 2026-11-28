@@ -2,9 +2,13 @@ using Aspire.Hosting.ApplicationModel;
 
 var builder = DistributedApplication.CreateBuilder(args);
 var api = builder.AddProject<Projects.Orders_Api>("orders-api");
+var catalog = builder.AddProject<Projects.Catalog_Api>("catalog-api");
 if (!string.IsNullOrWhiteSpace(builder.Configuration["ConnectionStrings:OrdersDb"]))
 {
     api.WithReference(builder.AddConnectionString("OrdersDb"));
+    if (string.IsNullOrWhiteSpace(builder.Configuration["ConnectionStrings:CatalogDb"]))
+        throw new InvalidOperationException("Set CatalogDb too when using external SQL Server.");
+    catalog.WithReference(builder.AddConnectionString("CatalogDb"));
 }
 else
 {
@@ -14,6 +18,10 @@ else
     var sql = builder.AddSqlServer("sql", password: admin).WithImageTag(tag)
         .WithDataVolume("gamestore-lab02-sql");
     var database = sql.AddDatabase("OrdersDb", "GameStoreOrders");
+    var catalogDb = sql.AddDatabase("CatalogDb", "GameStoreCatalog");
+    catalog.WithReference(catalogDb).WaitFor(sql)
+        .WithEnvironment("Catalog__ApplyMigrations", "true")
+        .WithEnvironment("Catalog__SeedDemo", "true");
     var root = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, ".."));
     var endpoint = sql.GetEndpoint("tcp");
     var setup = builder.AddContainer("orders-init", "mcr.microsoft.com/mssql/server", tag)

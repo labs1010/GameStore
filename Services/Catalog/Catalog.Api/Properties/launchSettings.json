@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Catalog.Api": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5083",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

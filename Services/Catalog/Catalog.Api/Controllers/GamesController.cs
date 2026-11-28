@@ -1,0 +1,38 @@
+using System.ComponentModel.DataAnnotations;
+using Catalog.Bll;
+using FluentValidation;
+using Microsoft.AspNetCore.Mvc;
+namespace Catalog.Api.Controllers;
+[ApiController, Route("api/games")]
+[ProducesResponseType(typeof(ProblemDetails), 404)]
+[ProducesResponseType(typeof(ProblemDetails), 409)]
+[ProducesResponseType(typeof(ValidationProblemDetails), 400)]
+public sealed class GamesController(IGameService service) : ControllerBase
+{
+    [HttpGet, ProducesResponseType(typeof(PagedResult<GameDto>), 200)]
+    public async Task<ActionResult<PagedResult<GameDto>>> List([FromQuery] GameQuery query, [FromServices] IValidator<GameQuery> validator, CancellationToken ct)
+    { await Validate(query, validator, ct); return Ok(await service.ListAsync(query, ct)); }
+    [HttpGet("{id:long}"), ProducesResponseType(typeof(GameDto), 200)]
+    public async Task<ActionResult<GameDto>> GetById(long id, CancellationToken ct) => Ok(await service.GetAsync(id, ct));
+    [HttpGet("{id:long}/details"), ProducesResponseType(typeof(GameDetailsDto), 200)]
+    public async Task<ActionResult<GameDetailsDto>> Details(long id, CancellationToken ct) => Ok(await service.DetailsAsync(id, ct));
+    [HttpPost, ProducesResponseType(typeof(GameDto), 201)]
+    public async Task<ActionResult<GameDto>> Create(CreateGameDto input, [FromServices] IValidator<CreateGameDto> validator, CancellationToken ct)
+    { await Validate(input, validator, ct); var game = await service.CreateAsync(input, ct); return CreatedAtAction(nameof(GetById), new { id = game.Id }, game); }
+    [HttpPut("{id:long}"), ProducesResponseType(typeof(GameDto), 200)]
+    public async Task<ActionResult<GameDto>> Update(long id, UpdateGameDto input, [FromServices] IValidator<UpdateGameDto> validator, CancellationToken ct)
+    { await Validate(input, validator, ct); return Ok(await service.UpdateAsync(id, input, ct)); }
+    [HttpPatch("{id:long}/price"), ProducesResponseType(typeof(GameDto), 200)]
+    public async Task<ActionResult<GameDto>> Price(long id, ChangePriceDto input, [FromServices] IValidator<ChangePriceDto> validator, CancellationToken ct)
+    { await Validate(input, validator, ct); return Ok(await service.ChangePriceAsync(id, input, ct)); }
+    [HttpDelete("{id:long}"), ProducesResponseType(204)]
+    public async Task<IActionResult> Delete(long id, CancellationToken ct) { await service.DeleteAsync(id, ct); return NoContent(); }
+    [HttpGet("recently-added"), ProducesResponseType(typeof(IReadOnlyList<GameDto>), 200)]
+    public async Task<ActionResult<IReadOnlyList<GameDto>>> RecentlyAdded([FromQuery, Range(typeof(long), "1", "9223372036854775807")] long genreId, [FromQuery, Required] DateTime? since, CancellationToken ct)
+        => Ok(await service.RecentlyAddedAsync(genreId, since!.Value.ToUniversalTime(), ct));
+    [HttpGet("by-genre/{id:long}"), ProducesResponseType(typeof(PagedResult<GameDto>), 200)]
+    public async Task<ActionResult<PagedResult<GameDto>>> ByGenre(long id, CancellationToken ct, [FromQuery, Range(1, 20000000)] int page = 1, [FromQuery, Range(1, 100)] int pageSize = 20)
+        => Ok(await service.ByGenreAsync(id, page, pageSize, ct));
+    private static async Task Validate<T>(T input, IValidator<T> validator, CancellationToken ct)
+    { var result = await validator.ValidateAsync(input, ct); if (!result.IsValid) throw new FluentValidation.ValidationException(result.Errors); }
+}

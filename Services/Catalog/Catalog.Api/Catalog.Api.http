@@ -1,0 +1,58 @@
+@base = http://localhost:5083
+### List
+GET {{base}}/api/games
+### Create (replace SKU with a unique uppercase value each run; Verify-Lab03.ps1 generates one automatically)
+# @name created
+POST {{base}}/api/games
+Content-Type: application/json
+
+{"name":"QA Demo","sku":"QA-REPLACE-WITH-UNIQUE-UPPERCASE-SKU","price":12.50,"developerId":1,"publisherId":1,"description":"Demo game","releaseDate":"2025-01-01","genreIds":[1,2]}
+### Get
+GET {{base}}/api/games/{{created.response.body.$.id}}
+### Update
+# @name updated
+PUT {{base}}/api/games/{{created.response.body.$.id}}
+Content-Type: application/json
+
+{"name":"QA Updated","price":20,"developerId":1,"publisherId":1,"description":"Updated","releaseDate":"2025-01-01","genreIds":[1],"rowVersion":"{{created.response.body.$.rowVersion}}"}
+### Price
+PATCH {{base}}/api/games/{{created.response.body.$.id}}/price
+Content-Type: application/json
+
+{"price":22.50,"rowVersion":"{{updated.response.body.$.rowVersion}}"}
+### Eager
+GET {{base}}/api/games/1/details
+### Explicit
+GET {{base}}/api/genres/1/games
+### M:N
+GET {{base}}/api/games/recently-added?genreId=1&since=2020-01-01T00:00:00Z
+### Paging
+GET {{base}}/api/games?page=2&pageSize=5
+### Name
+GET {{base}}/api/games?search=Ashen
+### Price
+GET {{base}}/api/games?minPrice=5&maxPrice=20
+### Genre
+GET {{base}}/api/games?genreId=1
+### Asc
+GET {{base}}/api/games?sortBy=name&sortDir=asc
+### Desc
+GET {{base}}/api/games?sortBy=price&sortDir=desc
+### Specification 1
+GET {{base}}/api/games?developerId=1&publisherId=1&genreId=1&sortBy=price
+### Specification 2
+GET {{base}}/api/games/by-genre/1
+### 400
+POST {{base}}/api/games
+Content-Type: application/json
+
+{"name":"","sku":"BAD","price":0,"developerId":1,"publisherId":1,"description":"x","releaseDate":"2025-01-01","genreIds":[]}
+### 404
+GET {{base}}/api/games/9223372036854775807
+### 409 duplicate
+POST {{base}}/api/games
+Content-Type: application/json
+
+{"name":"Duplicate","sku":"{{created.response.body.$.sku}}","price":12,"developerId":1,"publisherId":1,"description":"x","releaseDate":"2025-01-01","genreIds":[]}
+### 204
+DELETE {{base}}/api/games/{{created.response.body.$.id}}

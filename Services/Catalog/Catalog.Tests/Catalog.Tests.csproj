@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.22" />
+    <PackageReference Include="NSubstitute" Version="5.3.0" />
+    <ProjectReference Include="../Catalog.Api/Catalog.Api.csproj" />
+      <None Include="../../../db/p2/schema.sql" Link="legacy-schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../db/p2/seed.sql" Link="legacy-seed.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

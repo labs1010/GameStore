@@ -1,3 +1,45 @@
+# GameStore · Лабораторна робота №3
+
+**Тема:** ASP.NET. Тришарова архітектура на базі Entity Framework Core. Catalog реалізує каталог цифрових ігор на SQL Server; Orders (ADO.NET/Dapper) та Reviews (MongoDB) з ЛР №1–2 збережені. Див. [реалізацію](docs/lab03/implementation.md), [14 критеріїв](docs/lab03/acceptance-checklist.md), [захист](docs/lab03/defense.md), [фактичні перевірки](docs/lab03/test-results.md) та [скриншоти](docs/lab03/screenshots/README.md).
+
+## Швидкий запуск на Windows 11 (лише SQL Server + Catalog)
+
+Потрібні SDK 9.0.308 (global.json), .NET 8 runtime, Docker Desktop у режимі Linux containers. **Якщо вже є том Compose з попередніх робіт, скопіюйте старий `.env` локально в новий корінь або перенесіть нові файли в існуючий репозиторій, не замінюючи `.env`.** Не видаляйте томи; резервна копія перед міграцією. Для перевірки legacy-переходу спочатку виконайте SQL-тести на окремих тестових БД.
+
+```powershell
+# З кореня GameStore
+Set-ExecutionPolicy -Scope Process Bypass
+dotnet --info
+dotnet tool restore
+dotnet restore Platform.slnx
+dotnet build Platform.slnx --no-restore
+dotnet test Platform.slnx --no-build
+.\scripts\Test-Lab03Sql.ps1
+.\scripts\Start-Lab03.ps1 -Prepare
+```
+
+Відкрити http://localhost:5083/swagger/index.html. В іншому PowerShell з того самого кореня:
+
+```powershell
+.\scripts\Verify-Lab03.ps1
+dotnet ef migrations script --idempotent --project Services/Catalog/Catalog.Dal --startup-project Services/Catalog/Catalog.Api --output Services/Catalog/Catalog.Dal/Migrations/Generated.sql
+```
+
+Запуск усієї платформи (після зупинки окремого Catalog, Ctrl+C): `.\scripts\Start-Platform-Lab03.ps1`. Він використовує один SQL Server Compose для обох API; Aspire не дублює ресурси. Початковий Aspire з окремим власним томом також підтримується; не запускайте одночасно з Compose-режимом. Старі інструкції ЛР №2 нижче збережено як історичні; для external Aspire тепер потрібні обидва connection strings, рекомендовано новий скрипт. `Deploy.ps1` тепер за замовчуванням використовує EF для Catalog, `-LegacyCatalog` — лише незмінена ЛР №1. Для native legacy-режиму потрібна окрема незмінена БД; не застосовуйте старий seed до EF-керованої БД. `Verify.ps1` за замовчуванням перевіряє EF-схему, `-LegacyCatalog` — оригінальну.
+
+## Ключові компоненти
+
+- Шість сутностей: Game, GameDetail, Developer, Publisher, Genre, GameGenre. Зв'язки 1:1, 1:N, M:N з AddedAt. Сутності захищають бізнес-інваріанти. ERD: `docs/lab03/catalog-erd.png`.
+- Code First, 6 IEntityTypeConfiguration, InitialCreate, Designer, Snapshot, SQL-скрипт. Міграція зберігає всі ID і перевіряє стару схему. SQL-скрипт ручний, генерація dotnet-ef наведена вище.
+- Async Generic Repository, 3 спеціальні репозиторії, один scoped Unit of Work. Eager (1 запит), Explicit (2), LINQ M:N; ці числа очікувані, до запуску не підтверджені.
+- Два BLL-сервіси, DTO і AutoMapper 15.1.4 (встановіть власний `AutoMapper__LicenseKey`, якщо потрібна Community-ліцензія). 13 REST-ендпоінтів, Swagger, 200/201/204/400/404/409. FluentValidation вручну + DataAnnotations, ProblemDetails, Serilog.
+- Дві специфікації з фільтрами/пагінацією SQL, стабільна сортировка; 9 статичних довідникових записів, 10 demo-ігор та 12 зв'язків через ідемпотентний програмний seed. Seed відключений у Production.
+- Dockerfile (з кореня `docker build -f Services/Catalog/Catalog.Api/Dockerfile -t gamestore-catalog .`). Перед запуском контейнера потрібні готова БД та `ConnectionStrings__CatalogDb` до SQL; не копіюйте паролі в образ.
+
+**Стан:** код, тестові сценарії та документація підготовлені. SDK, Docker та SQL Server у середовищі підготовки відсутні; реальна компіляція й тести не виконані. Не заявляється проходження автоперевірки. Після локальної перевірки зберіть 5 скриншотів, завантажте Git branch `feature/lab03-efcore`, відкрийте PR.
+
+---
+
 # GameStore · Лабораторна робота №2
 
 **ASP.NET. Тришарова архітектура на базі ADO.NET та Dapper**
