@@ -1,4 +1,6 @@
 using MediatR;
+using Platform.Caching;
+using Reviews.Application.Caching;
 using FluentValidation;
 using Reviews.Domain;
 using MongoDB.Bson;
@@ -6,12 +8,12 @@ using AutoMapper;
 namespace Reviews.Application;
 
 public sealed record CreateReviewCommand(long GameId, string GameName, string AuthorId, string AuthorName, int Rating, string Text) : ICommand<ReviewDto>;
-public sealed class CreateReviewCommandHandler(IReviewRepository reviews, IMapper mapper) : IRequestHandler<CreateReviewCommand, ReviewDto>
+public sealed class CreateReviewCommandHandler(IReviewRepository reviews, IMapper mapper, TwoLevelCache? cache = null) : IRequestHandler<CreateReviewCommand, ReviewDto>
 {
     public async Task<ReviewDto> Handle(CreateReviewCommand cmd, CancellationToken ct)
     {
         var entity = new Review(cmd.GameId, cmd.GameName, new Author(cmd.AuthorName, cmd.AuthorId, cmd.AuthorName), cmd.Rating, cmd.Text);
-        await reviews.AddAsync(entity, ct); return mapper.Map<ReviewDto>(entity);
+        await reviews.AddAsync(entity, ct); if (cache is not null) await CacheKeys.InvalidateAsync(cache,"ReviewCreated"); return mapper.Map<ReviewDto>(entity);
     }
 }
 public sealed class CreateReviewCommandValidator : AbstractValidator<CreateReviewCommand>

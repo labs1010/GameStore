@@ -28,7 +28,7 @@ public static class Extensions
             .MinimumLevel.Is(builder.Environment.IsDevelopment() ? LogEventLevel.Debug : LogEventLevel.Information)
             .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
             .MinimumLevel.Override("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogEventLevel.Fatal)
-            .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Fatal)
+            .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", builder.Environment.IsDevelopment() ? LogEventLevel.Information : LogEventLevel.Warning)
             .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
             .MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning)
             .Enrich.FromLogContext().Enrich.WithProperty("ServiceName", builder.Environment.ApplicationName)
@@ -53,9 +53,9 @@ public static class Extensions
         builder.Logging.AddOpenTelemetry(o => { o.IncludeFormattedMessage = true; o.IncludeScopes = true; o.ParseStateValues = true; });
         var telemetry = builder.Services.AddOpenTelemetry()
             .ConfigureResource(r => r.AddService(builder.Environment.ApplicationName).AddAttributes(new Dictionary<string,object> { ["deployment.environment.name"] = builder.Environment.EnvironmentName }))
-            .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation().AddMeter("GameStore.Gateway"))
+            .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation().AddMeter("GameStore.Gateway", "GameStore.Cache"))
             .WithTracing(t => t.SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(ratio)))
-                .AddSource(builder.Environment.ApplicationName, "GameStore.Business", "GameStore.Aggregator", "MongoDB.Driver.Core.Extensions.DiagnosticSources", "Yarp.ReverseProxy")
+                .AddSource(builder.Environment.ApplicationName, "GameStore.Business", "GameStore.Aggregator", "GameStore.Cache", "GameStore.GrpcClient", "MongoDB.Driver.Core.Extensions.DiagnosticSources", "Yarp.ReverseProxy")
                 .AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddSqlClientInstrumentation());
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])) telemetry.UseOtlpExporter();
         return builder;

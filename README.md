@@ -1,3 +1,30 @@
+# GameStore — Лабораторні №1–6
+
+## Лабораторна №6: gRPC та дворівневе кешування
+
+Потрібні .NET SDK 9.0.308 (також runtime 8.0), Docker Desktop та PowerShell. Зупиніть попередній AppHost перед запуском. Збережено попередні volumes SQL Server і MongoDB; додано один Redis. У корені:
+
+```powershell
+dotnet --info
+dotnet tool restore
+dotnet restore Platform.slnx
+dotnet build Platform.slnx --no-restore
+dotnet test Platform.slnx --no-build
+.\scripts\Start-Lab06.ps1
+```
+
+В іншому вікні PowerShell:
+
+```powershell
+.\scripts\Verify-Lab06.ps1 -PutDemo
+```
+
+Gateway: `http://localhost:5000`; Dashboard: URL в консолі AppHost; gRPC (Development): окремі локальні HTTP/2 endpoints 5182–5184. REST 5082–5084, Aggregator 5085. `Start-Lab06.ps1 -ExternalCompose` використовує існуючі БД Compose. `-DisableCache` — контрольний benchmark; `-Transport http` — порівняльний режим Development (за замовчуванням gRPC).
+
+Деталі: [реалізація](docs/lab06/implementation.md), [критерії](docs/lab06/acceptance-checklist.md), [захист](docs/lab06/defense.md), [тести](docs/lab06/test-results.md), [benchmark](docs/lab06/benchmark-results.md), [скриншоти](docs/lab06/screenshots/README.md). Статична перевірка виконана, запуск/компіляція та докази Dashboard ще потребують локального підтвердження. Git-історія — `GameStore-Lab06.bundle`.
+
+---
+
 # GameStore — ЛР 1–5 (.NET Aspire)
 
 ЛР №5: єдина мікросервісна платформа цифрового магазину. Збережено попередні реалізації, SQL/Mongo-скрипти, міграції, тести й документацію. Підготовлений вихідний код; збірка та реальний запуск не підтверджені в середовищі без SDK і Docker.

@@ -1,0 +1,8 @@
+syntax = "proto3";
+package gamestore.catalog.v1;
+option csharp_namespace = "GameStore.Grpc.Catalog";
+service CatalogService { rpc GetGame(GetGameRequest) returns (GameReply); rpc GetGamesByIds(GetGamesByIdsRequest) returns (GamesReply); }
+message GetGameRequest { int64 id = 1; }
+message GetGamesByIdsRequest { repeated int64 ids = 1; }
+message GameReply { int64 id = 1; string name = 2; string sku = 3; string price = 4; int64 developer_id = 5; int64 publisher_id = 6; bytes row_version = 7; }
+message GamesReply { repeated GameReply games = 1; repeated int64 missing_ids = 2; }

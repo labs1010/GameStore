@@ -17,4 +17,7 @@
     <ProjectReference Include="../Platform.Aggregator/Platform.Aggregator.csproj" />
     <ProjectReference Include="../Platform.DatabaseInit/Platform.DatabaseInit.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Redis" Version="9.5.2" />
+  </ItemGroup>
 </Project>

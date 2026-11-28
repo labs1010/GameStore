@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Grpc.Core;
+using Platform.Caching;
 using System.Text.Json;
 using Platform.Aggregator.Clients;
 using Platform.Aggregator.DTOs;
@@ -6,10 +8,13 @@ using Polly.CircuitBreaker;
 using Polly.Timeout;
 namespace Platform.Aggregator.Services;
 public sealed class OrdersUnavailableException(Exception inner) : Exception("orders-api unavailable", inner) { }
-public sealed class OrderAggregator(OrdersClient orders, CatalogClient catalog, ReviewsClient reviews, ILogger<OrderAggregator> logger)
+public sealed class OrderAggregator(IOrdersClient orders, ICatalogClient catalog, IReviewsClient reviews, ILogger<OrderAggregator> logger, TwoLevelCache? cache = null)
 {
     private static readonly ActivitySource Source = new("GameStore.Aggregator");
-    public async Task<FullOrderDto?> GetFullOrderAsync(long id, CancellationToken ct)
+    public Task<FullOrderDto?> GetFullOrderAsync(long id, CancellationToken ct, bool bypassCache=false)
+        => cache is null ? ReadAsync(id,ct) : cache.GetOrCreateAsync<FullOrderDto>("aggregator",$"aggregator:order:{id}:full",token=>ReadAsync(id,token),ct,
+            localTtl:TimeSpan.Zero,distributedTtl:TimeSpan.FromSeconds(30),cacheable:result=>result.Warnings.Count==0,bypass:bypassCache);
+    private async Task<FullOrderDto?> ReadAsync(long id,CancellationToken ct)
     {
         using var span = Source.StartActivity("GetFullOrder"); span?.SetTag("order.id", id);
         OrderDto? order;
@@ -46,5 +51,5 @@ public sealed class OrderAggregator(OrdersClient orders, CatalogClient catalog, 
         }
         finally { gate.Release(); }
     }
-    private static bool IsUpstreamFailure(Exception ex, CancellationToken ct) => !ct.IsCancellationRequested && ex is HttpRequestException or OperationCanceledException or TimeoutRejectedException or BrokenCircuitException or JsonException;
+    private static bool IsUpstreamFailure(Exception ex, CancellationToken ct) => !ct.IsCancellationRequested && (ex is HttpRequestException or OperationCanceledException or TimeoutRejectedException or BrokenCircuitException or JsonException or RpcException);
 }

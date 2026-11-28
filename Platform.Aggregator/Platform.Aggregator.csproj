@@ -3,4 +3,12 @@
   <ItemGroup>
     <ProjectReference Include="../Platform.ServiceDefaults/Platform.ServiceDefaults.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.Net.ClientFactory" Version="2.71.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.71.0" PrivateAssets="All" />
+    <PackageReference Include="Google.Protobuf" Version="3.30.2" />
+    <Protobuf Include="../Services/Orders/Orders.Api/Protos/orders.proto" GrpcServices="Client" />
+    <Protobuf Include="../Services/Catalog/Catalog.Api/Protos/catalog.proto" GrpcServices="Client" />
+    <Protobuf Include="../Services/Reviews/Reviews.WebApi/Protos/reviews.proto" GrpcServices="Client" />
+  </ItemGroup>
 </Project>

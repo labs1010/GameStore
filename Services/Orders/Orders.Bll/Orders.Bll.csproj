@@ -4,4 +4,7 @@
     <ProjectReference Include="../Orders.Dal/Orders.Dal.csproj" />
     <ProjectReference Include="../Orders.Domain/Orders.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Platform.Caching/Platform.Caching.csproj" />
+  </ItemGroup>
 </Project>

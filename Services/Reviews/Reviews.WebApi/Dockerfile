@@ -1,6 +1,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY Directory.Build.props ./
+COPY Platform.Caching/ Platform.Caching/
+COPY Platform.ServiceDefaults/ Platform.ServiceDefaults/
 COPY docs/mongodb-examples.json docs/mongodb-examples.json
 COPY Services/Reviews/ Services/Reviews/
 RUN dotnet publish Services/Reviews/Reviews.WebApi/Reviews.WebApi.csproj -c Release -o /out

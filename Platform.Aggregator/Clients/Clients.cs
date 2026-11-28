@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Http.Json;
 using Platform.Aggregator.DTOs;
 namespace Platform.Aggregator.Clients;
+public interface IOrdersClient { Task<OrderDto?> GetOrderAsync(long id,CancellationToken ct); }
+public interface ICatalogClient { Task<GameDto?> GetGameAsync(long id,CancellationToken ct); }
+public interface IReviewsClient { Task<IReadOnlyList<ReviewDto>> GetForGameAsync(long id,CancellationToken ct); }
 public abstract class ServiceClient(HttpClient http, ILogger logger, string service)
 {
     protected async Task<T?> GetAsync<T>(string path, bool allowNotFound, CancellationToken ct) where T : class
@@ -19,15 +22,15 @@ public abstract class ServiceClient(HttpClient http, ILogger logger, string serv
         finally { logger.LogInformation("Call {Service} finished in {ElapsedMs} ms", service, sw.Elapsed.TotalMilliseconds); }
     }
 }
-public sealed class OrdersClient(HttpClient http, ILogger<OrdersClient> logger) : ServiceClient(http, logger, "orders-api")
+public sealed class OrdersClient(HttpClient http, ILogger<OrdersClient> logger) : ServiceClient(http, logger, "orders-api"), IOrdersClient
 {
     public Task<OrderDto?> GetOrderAsync(long id, CancellationToken ct) => GetAsync<OrderDto>($"/api/orders/{id}", true, ct);
 }
-public sealed class CatalogClient(HttpClient http, ILogger<CatalogClient> logger) : ServiceClient(http, logger, "catalog-api")
+public sealed class CatalogClient(HttpClient http, ILogger<CatalogClient> logger) : ServiceClient(http, logger, "catalog-api"), ICatalogClient
 {
     public Task<GameDto?> GetGameAsync(long id, CancellationToken ct) => GetAsync<GameDto>($"/api/games/{id}", true, ct);
 }
-public sealed class ReviewsClient(HttpClient http, ILogger<ReviewsClient> logger) : ServiceClient(http, logger, "reviews-api")
+public sealed class ReviewsClient(HttpClient http, ILogger<ReviewsClient> logger) : ServiceClient(http, logger, "reviews-api"), IReviewsClient
 {
     public async Task<IReadOnlyList<ReviewDto>> GetForGameAsync(long id, CancellationToken ct)
     {

@@ -1,4 +1,6 @@
 using AutoMapper;
+using Platform.Caching;
+using Orders.Bll.Caching;
 using Microsoft.Extensions.Logging;
 using Orders.Domain;
 using Orders.Dal;
@@ -16,7 +18,7 @@ public interface IOrderService
     Task ChangeStatusAsync(long id, byte[] version, OrderStatus status, CancellationToken ct);
     Task DeleteAsync(long id, VersionDto dto, CancellationToken ct);
 }
-public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<OrderService> log) : IOrderService
+public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<OrderService> log, TwoLevelCache? cache = null) : IOrderService
 {
     private const string Actor = "orders-api";
     public async Task<OrderDto> GetAsync(long id, CancellationToken ct) =>
@@ -24,7 +26,8 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
     public async Task<List<OrderSummaryDto>> AllAsync(CancellationToken ct) =>
         mapper.Map<List<OrderSummaryDto>>(await work.Orders.GetAllAsync(ct));
     public async Task<List<GameSnapshotDto>> GamesAsync(CancellationToken ct) =>
-        mapper.Map<List<GameSnapshotDto>>(await work.Games.GetAllAsync(ct));
+        cache is null ? await ReadGames(ct) : (await CacheKeys.ReadAsync<List<GameSnapshotDto>>(cache, ReadGames, ct))!;
+    private async Task<List<GameSnapshotDto>> ReadGames(CancellationToken ct) => mapper.Map<List<GameSnapshotDto>>(await work.Games.GetAllAsync(ct));
 
     public async Task<OrderDto> CreateAsync(CreateOrderDto dto, CancellationToken ct)
     {
@@ -46,6 +49,7 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
             }
             var result = await GetAsync(id, ct);
             await work.CommitAsync(ct);
+        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
             log.LogInformation("Committed order {OrderId}", id);
             return result;
         }
@@ -76,11 +80,13 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
     {
         await DraftAsync(id, dto.RowVersion, ct);
         await work.Orders.UpdateAsync(id, dto.RowVersion, dto.ContactEmail, dto.Comment, Actor, ct);
+        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
     }
     public async Task DeleteAsync(long id, VersionDto dto, CancellationToken ct)
     {
         await DraftAsync(id, dto.RowVersion, ct);
         await work.Orders.DeleteAsync(id, dto.RowVersion, Actor, ct);
+        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
     }
     public async Task AddItemAsync(long id, AddOrderItemDto dto, CancellationToken ct)
     {
@@ -89,6 +95,7 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
         if (order.Items.Any(i => i.GameId == dto.GameId)) throw new BusinessConflictException("Гра вже в замовленні.");
         await RequireGameAsync(dto.GameId, ct);
         await work.Items.AddAsync(id, dto.RowVersion, dto.GameId, dto.Quantity, Actor, ct);
+        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
     }
     public async Task ChangeStatusAsync(long id, byte[] version, OrderStatus status, CancellationToken ct)
     {
@@ -102,5 +109,6 @@ public sealed class OrderService(IUnitOfWork work, IMapper mapper, ILogger<Order
         };
         if (!allowed) throw new BusinessConflictException("Перехід статусу недоступний.");
         await work.Orders.ChangeStatusAsync(id, version, status, Actor, ct);
+        if (cache is not null) await CacheKeys.InvalidateAsync(cache, "OrderChanged");
     }
 }

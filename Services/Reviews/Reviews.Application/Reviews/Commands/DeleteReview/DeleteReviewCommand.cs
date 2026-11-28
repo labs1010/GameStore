@@ -1,4 +1,6 @@
 using MediatR;
+using Platform.Caching;
+using Reviews.Application.Caching;
 using FluentValidation;
 using Reviews.Domain;
 using MongoDB.Bson;
@@ -6,9 +8,9 @@ using AutoMapper;
 namespace Reviews.Application;
 
 public sealed record DeleteReviewCommand(string Id, int ExpectedVersion) : ICommand;
-public sealed class DeleteReviewCommandHandler(IReviewRepository reviews) : IRequestHandler<DeleteReviewCommand>
+public sealed class DeleteReviewCommandHandler(IReviewRepository reviews, TwoLevelCache? cache = null) : IRequestHandler<DeleteReviewCommand>
 {
-    public Task Handle(DeleteReviewCommand cmd, CancellationToken ct) => reviews.DeleteAsync(ObjectId.Parse(cmd.Id), cmd.ExpectedVersion, ct);
+    public async Task Handle(DeleteReviewCommand cmd, CancellationToken ct) { await reviews.DeleteAsync(ObjectId.Parse(cmd.Id), cmd.ExpectedVersion, ct); if (cache is not null) await CacheKeys.InvalidateAsync(cache,"ReviewDeleted"); }
 }
 public sealed class DeleteReviewCommandValidator : AbstractValidator<DeleteReviewCommand>
 {

@@ -20,4 +20,5 @@
   <Project Path="Platform.Aggregator/Platform.Aggregator.csproj" />
   <Project Path="Platform.DatabaseInit/Platform.DatabaseInit.csproj" />
   <Project Path="Platform.Tests/Platform.Tests.csproj" />
+  <Project Path="Platform.Caching/Platform.Caching.csproj" />
 </Solution>
